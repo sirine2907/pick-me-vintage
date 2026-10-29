@@ -44,7 +44,7 @@ export function drops(now: Date) {
     {
       slug: "sunday-market",
       title: "The Sunday Market Drop",
-      subtitle: "Autumn '26 · Live now",
+      subtitle: "Autumn '26 edit",
       description:
         "Forty-odd pieces gathered from estate sales and flea markets across the coast: soft-washed denim, camel coats and the knits we fought over.",
       startsAt: new Date(now.getTime() - 2 * DAY),
