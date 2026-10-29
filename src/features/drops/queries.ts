@@ -1,4 +1,7 @@
 import "server-only";
+// Inventory is live (reservations expire, pieces sell), so every query here
+// calls `connection()` to opt out of prerendering and read at request time.
+import { connection } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { mediaUrl } from "@/lib/storage";
@@ -46,6 +49,7 @@ function withPreview<
 
 /** The drop for the home page hero: the featured live drop, else the next one. */
 export async function getHeroDrop() {
+  await connection();
   const now = new Date();
   const drop =
     (await db.drop.findFirst({
@@ -65,6 +69,7 @@ export async function getHeroDrop() {
 }
 
 export async function getDropsCalendar() {
+  await connection();
   const now = new Date();
   const drops = await db.drop.findMany({
     where: { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },

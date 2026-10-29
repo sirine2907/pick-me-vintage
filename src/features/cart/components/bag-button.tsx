@@ -1,6 +1,7 @@
 import { ShoppingBagIcon } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { readCartId } from "../cart-cookie";
 
@@ -33,6 +34,7 @@ export function BagButtonFallback() {
 }
 
 export async function BagButton() {
+  await connection();
   const cartId = await readCartId();
   const count = cartId
     ? await db.reservation.count({ where: { cartId, expiresAt: { gt: new Date() } } })

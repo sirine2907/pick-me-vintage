@@ -49,6 +49,7 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     localPatterns: [{ pathname: "/media/**" }],
+    qualities: [75, 85],
     remotePatterns: s3PublicUrl
       ? [
           {

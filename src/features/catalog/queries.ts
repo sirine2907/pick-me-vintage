@@ -1,4 +1,7 @@
 import "server-only";
+// Inventory is live (reservations expire, pieces sell), so every query here
+// calls `connection()` to opt out of prerendering and read at request time.
+import { connection } from "next/server";
 import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -57,6 +60,7 @@ export function toCard(row: CardRow, now = new Date()): ProductCardData {
 }
 
 export async function searchProducts(filters: ShopFilters) {
+  await connection();
   const now = new Date();
   const where = buildProductWhere(filters, now);
   const [rows, total] = await Promise.all([
@@ -76,6 +80,7 @@ export async function searchProducts(filters: ShopFilters) {
 }
 
 export async function getNewArrivals(limit = 8) {
+  await connection();
   const now = new Date();
   const rows = await fetchCards({
     where: { AND: [visibleProductWhere(now), { status: "AVAILABLE" }] },
@@ -87,6 +92,7 @@ export async function getNewArrivals(limit = 8) {
 
 /** Options for the filter panel, derived from what is actually in stock. */
 export const getFilterOptions = cache(async () => {
+  await connection();
   const now = new Date();
   const where = visibleProductWhere(now);
   const [categories, brands, price] = await Promise.all([
@@ -102,6 +108,7 @@ export const getFilterOptions = cache(async () => {
 });
 
 export const getEdits = cache(async () => {
+  await connection();
   const now = new Date();
   return db.edit.findMany({
     orderBy: { sortOrder: "asc" },
@@ -122,6 +129,7 @@ export const getEdits = cache(async () => {
 });
 
 export const getProductBySlug = cache(async (slug: string) => {
+  await connection();
   const now = new Date();
   const product = await db.product.findFirst({
     where: { AND: [{ slug }, visibleProductWhere(now)] },
@@ -146,6 +154,7 @@ export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProductBySl
 
 /** Pieces from the same category, preferring the same size or era. */
 export async function getSimilarProducts(product: ProductDetail, limit = 4) {
+  await connection();
   const now = new Date();
   const rows = await fetchCards({
     where: {

@@ -1,10 +1,14 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { auth } from "@/auth";
 
 /** The signed-in user (deduplicated per request), or null. */
 export const getCurrentUser = cache(async () => {
+  // Session lookup touches the database and Auth.js uses crypto randomness,
+  // so it always runs at request time rather than in a prerender.
+  await connection();
   const session = await auth();
   return session?.user ?? null;
 });
