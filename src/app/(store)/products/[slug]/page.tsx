@@ -30,7 +30,6 @@ export async function generateMetadata({
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) return { title: "Piece not found" };
-  const image = product.images[0];
   const description =
     `${product.brand} · ${ERA_LABELS[product.era]} · size ${product.size}. ${product.description}`.slice(
       0,
@@ -40,14 +39,8 @@ export async function generateMetadata({
     title: `${product.title} (${ERA_LABELS[product.era]})`,
     description,
     alternates: { canonical: `/products/${product.slug}` },
-    openGraph: {
-      type: "website",
-      title: product.title,
-      description,
-      images: image
-        ? [{ url: image.url, width: image.width, height: image.height, alt: image.alt }]
-        : [],
-    },
+    // The social card comes from ./opengraph-image.tsx.
+    openGraph: { type: "website", title: product.title, description },
   };
 }
 
