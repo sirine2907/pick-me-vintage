@@ -1,0 +1,412 @@
+// Second Bloom data model.
+// Every product is one-of-a-kind (quantity 1). Availability is derived from
+// `Product.status` plus an optional active `Reservation` row; the unique
+// constraint on `Reservation.productId` is what prevents double-selling.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Auth.js ────────────────────────────────────────────────────────────────
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  role          Role      @default(CUSTOMER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  addresses     Address[]
+  orders        Order[]
+  carts         Cart[]
+  wishlist      WishlistItem[]
+  sellRequests  SellRequest[]
+  stockAlerts   StockAlert[]
+  dropReminders DropReminder[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ─── Catalog ────────────────────────────────────────────────────────────────
+
+enum ProductStatus {
+  DRAFT
+  AVAILABLE
+  SOLD
+  ARCHIVED
+}
+
+enum Condition {
+  MINT
+  EXCELLENT
+  VERY_GOOD
+  GOOD
+  FAIR
+}
+
+enum Era {
+  SIXTIES
+  SEVENTIES
+  EIGHTIES
+  NINETIES
+  Y2K
+  MODERN
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  name      String
+  sortOrder Int       @default(0)
+  products  Product[]
+}
+
+model Product {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  description    String
+  brand          String
+  categoryId     String
+  size           String // normalised filter value, e.g. "S", "M", "38"
+  sizeNote       String? // e.g. "Vintage UK 12, fits a modern S/M"
+  color          String
+  era            Era
+  fabric         String
+  condition      Condition
+  conditionNotes String? // honest notes on flaws
+  /// [{ "label": "Pit to pit", "cm": 48 }, ...]
+  measurements   Json
+  priceCents     Int
+  status         ProductStatus @default(DRAFT)
+  dropId         String?
+  publishedAt    DateTime?
+  soldAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  category      Category       @relation(fields: [categoryId], references: [id])
+  drop          Drop?          @relation(fields: [dropId], references: [id], onDelete: SetNull)
+  images        ProductImage[]
+  edits         Edit[]
+  reservation   Reservation?
+  orderItems    OrderItem[]
+  wishlistItems WishlistItem[]
+  stockAlerts   StockAlert[]
+
+  @@index([status, publishedAt])
+  @@index([categoryId])
+  @@index([era])
+  @@index([priceCents])
+}
+
+model ProductImage {
+  id          String  @id @default(cuid())
+  productId   String
+  key         String // storage key; resolved to a URL by the storage driver
+  alt         String
+  width       Int
+  height      Int
+  blurDataUrl String?
+  position    Int     @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+}
+
+/// Curated collections shown on the home page ("70s Denim", "Office Core"...).
+model Edit {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  description String
+  tone        String // brand colour token used for the card, e.g. "rose"
+  sortOrder   Int       @default(0)
+  products    Product[]
+}
+
+model Drop {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  subtitle    String
+  description String
+  startsAt    DateTime
+  endsAt      DateTime?
+  tone        String
+  featured    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products  Product[]
+  reminders DropReminder[]
+
+  @@index([startsAt])
+}
+
+// ─── Cart & one-of-a-kind reservations ──────────────────────────────────────
+
+model Cart {
+  id        String   @id // random UUID, stored in an httpOnly cookie
+  userId    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  reservations Reservation[]
+}
+
+/// A 15-minute hold on a single product. `productId` is unique, so at most
+/// one cart can hold a piece at any time. Expired rows are ignored by every
+/// query and cleaned up lazily (and by the cron route).
+model Reservation {
+  id        String   @id @default(cuid())
+  productId String   @unique
+  cartId    String
+  orderId   String? // set while the holder is in checkout
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([cartId])
+  @@index([expiresAt])
+}
+
+// ─── Orders & payments ──────────────────────────────────────────────────────
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+
+model Order {
+  id                String      @id @default(cuid())
+  number            String      @unique // human friendly, e.g. "SB-7K3Q9X"
+  userId            String?
+  email             String?
+  status            OrderStatus @default(PENDING)
+  currency          String      @default("usd")
+  subtotalCents     Int
+  shippingCents     Int
+  totalCents        Int
+  paymentProvider   String // "stripe" | "mock"
+  checkoutSessionId String?     @unique
+  paymentIntentId   String?
+  /// Snapshot of the shipping address at purchase time.
+  shippingAddress   Json?
+  paidAt            DateTime?
+  emailSentAt       DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+  reservations Reservation[]
+
+  @@index([userId, createdAt])
+  @@index([status, paidAt])
+}
+
+model OrderItem {
+  id         String  @id @default(cuid())
+  orderId    String
+  productId  String
+  title      String // snapshot
+  priceCents Int // snapshot
+  imageKey   String?
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+/// Processed Stripe webhook events, for idempotency.
+model WebhookEvent {
+  id          String   @id // Stripe event id
+  type        String
+  processedAt DateTime @default(now())
+}
+
+// ─── Account ────────────────────────────────────────────────────────────────
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  line1      String
+  line2      String?
+  city       String
+  region     String?
+  postalCode String
+  country    String // ISO 3166-1 alpha-2
+  phone      String?
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model WishlistItem {
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+}
+
+/// "Notify me about similar items" on a sold piece. Matching new arrivals
+/// share the category and either the size or the era.
+model StockAlert {
+  id             String    @id @default(cuid())
+  email          String
+  userId         String?
+  productId      String
+  lastNotifiedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([email, productId])
+}
+
+model DropReminder {
+  id        String    @id @default(cuid())
+  dropId    String
+  email     String
+  userId    String?
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  drop Drop  @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([dropId, email])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  source    String   @default("footer")
+  createdAt DateTime @default(now())
+}
+
+// ─── Sell to us ─────────────────────────────────────────────────────────────
+
+enum SellRequestStatus {
+  SUBMITTED
+  REVIEWING
+  ACCEPTED
+  DECLINED
+}
+
+model SellRequest {
+  id               String            @id @default(cuid())
+  userId           String
+  title            String
+  brand            String
+  category         String
+  size             String
+  era              Era?
+  condition        Condition
+  description      String
+  askingPriceCents Int?
+  status           SellRequestStatus @default(SUBMITTED)
+  offerCents       Int?
+  adminNotes       String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  user   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos SellRequestPhoto[]
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model SellRequestPhoto {
+  id            String @id @default(cuid())
+  sellRequestId String
+  key           String
+  width         Int
+  height        Int
+
+  sellRequest SellRequest @relation(fields: [sellRequestId], references: [id], onDelete: Cascade)
+}
+
+// ─── Infrastructure ─────────────────────────────────────────────────────────
+
+/// Fixed-window rate limit counters (works across serverless instances).
+model RateLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}

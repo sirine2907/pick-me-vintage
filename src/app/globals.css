@@ -1,26 +1,242 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
+/*
+ * Second Bloom design tokens.
+ * Brand colours are exposed both as CSS variables (--cream, --rose, ...) and
+ * as Tailwind colours (bg-cream, text-ink, ...). shadcn/ui semantic tokens
+ * (--background, --primary, ...) are mapped onto the brand palette below.
+ */
 @theme inline {
+  --color-cream: var(--cream);
+  --color-sand: var(--sand);
+  --color-rose: var(--rose);
+  --color-sage: var(--sage);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-deep: var(--terracotta-deep);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  /* Brand palette (light) */
+  --cream: #f5efe6;
+  --sand: #e8dccb;
+  --rose: #c99a9a;
+  --sage: #a3b18a;
+  --terracotta: #c0683f;
+  /* Darker terracotta for text and filled buttons: 5.1:1 on cream (WCAG AA). */
+  --terracotta-deep: #9e4e2b;
+  --ink: #2b2522;
+  --paper: #fbf8f3;
+
+  --background: var(--cream);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--cream);
+  --secondary: var(--sand);
+  --secondary-foreground: var(--ink);
+  --muted: #ede4d7;
+  /* 5.4:1 on cream */
+  --muted-foreground: #6b5f58;
+  --accent: #efdcd6;
+  --accent-foreground: var(--ink);
+  --destructive: #a23b2c;
+  --success: #56653f;
+  --border: #dccfbd;
+  --input: #cbbaa4;
+  --ring: var(--terracotta);
+  --chart-1: var(--terracotta);
+  --chart-2: var(--sage);
+  --chart-3: var(--rose);
+  --chart-4: #8a7766;
+  --chart-5: var(--sand);
+  --radius: 0.75rem;
+  --grain-opacity: 0.07;
+  --grain-blend: multiply;
+}
+
+/* Warm dark mode: espresso and tobacco rather than pure black. */
+.dark {
+  --cream: #2a231f;
+  --sand: #3a302a;
+  --rose: #8f6464;
+  --sage: #66724f;
+  --terracotta: #db8a62;
+  --terracotta-deep: #e29a74;
+  --ink: #f1e8dc;
+  --paper: #241e1a;
+
+  --background: #1c1714;
+  --foreground: #f1e8dc;
+  --card: #241e1a;
+  --card-foreground: #f1e8dc;
+  --popover: #2a231f;
+  --popover-foreground: #f1e8dc;
+  --primary: #f1e8dc;
+  --primary-foreground: #1c1714;
+  --secondary: #352c27;
+  --secondary-foreground: #f1e8dc;
+  --muted: #2c2420;
+  --muted-foreground: #bcae9f;
+  --accent: #3b2c29;
+  --accent-foreground: #f1e8dc;
+  --destructive: #ec8b7b;
+  --success: #b3c09c;
+  --border: #3d342e;
+  --input: #5a4d44;
+  --ring: #db8a62;
+  --chart-1: #db8a62;
+  --chart-2: #b3c09c;
+  --chart-3: #d9afaf;
+  --chart-4: #a8927f;
+  --chart-5: #5a4c43;
+  --grain-opacity: 0.1;
+  --grain-blend: overlay;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight text-balance;
+    font-variation-settings:
+      "SOFT" 80,
+      "WONK" 0;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Visible, on-brand focus ring for keyboard users everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--rose) 45%, transparent);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Film-grain paper texture over the whole document. Purely decorative. */
+.grain {
+  position: relative;
+}
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+  background-repeat: repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@layer components {
+  /* Hand-drawn underline that draws itself in on hover/focus. */
+  .link-hand {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5.5C18 2.5 32 6.8 50 4.2S86 1.8 119 4.6' fill='none' stroke='%23c0683f' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 0.4em;
+    padding-bottom: 0.18em;
+    transition: background-size 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .link-hand:hover,
+  .link-hand:focus-visible,
+  .link-hand[aria-current="page"] {
+    background-size: 100% 0.4em;
+  }
+
+  .eyebrow {
+    @apply text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase;
+  }
+
+  /* Soft film-photo frame used for product imagery. */
+  .photo-frame {
+    @apply overflow-hidden rounded-2xl bg-sand;
+    box-shadow:
+      0 1px 0 color-mix(in oklab, var(--ink) 6%, transparent),
+      0 12px 30px -18px color-mix(in oklab, #000 45%, transparent);
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
