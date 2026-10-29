@@ -91,7 +91,7 @@
   --border: #dccfbd;
   --input: #cbbaa4;
   --ring: var(--terracotta);
-  --chart-1: var(--terracotta);
+  --chart-1: var(--terracotta-deep);
   --chart-2: var(--sage);
   --chart-3: var(--rose);
   --chart-4: #8a7766;
@@ -131,7 +131,7 @@
   --border: #3d342e;
   --input: #5a4d44;
   --ring: #db8a62;
-  --chart-1: #db8a62;
+  --chart-1: #c97650; /* validated for the dark chart surface */
   --chart-2: #b3c09c;
   --chart-3: #d9afaf;
   --chart-4: #a8927f;

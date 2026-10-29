@@ -25,7 +25,7 @@ export function Logo({ className }: { className?: string }) {
       aria-label="Second Bloom — home"
     >
       <BloomMark className="text-ink transition-transform duration-500 group-hover:rotate-[24deg]" />
-      <span className="font-heading text-[1.35rem] leading-none font-medium tracking-tight">
+      <span className="font-heading text-[1.35rem] leading-none font-medium tracking-tight whitespace-nowrap">
         Second Bloom<span className="text-terracotta">.</span>
       </span>
     </Link>
