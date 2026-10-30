@@ -3,7 +3,7 @@ export const site = {
   tagline: "Curated vintage, one of a kind.",
   description:
     "Second Bloom is a curated vintage and thrift shop for one-of-a-kind pieces — 70s denim, soft knits, slip dresses and office-core tailoring, each hand-picked, measured and honestly graded.",
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  url: (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
   email: "hello@secondbloom.shop",
   instagram: "https://instagram.com/",
 } as const;
