@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { auth } from "@/auth";
 
+export { safeCallbackUrl } from "./callback-url";
+
 /** The signed-in user (deduplicated per request), or null. */
 export const getCurrentUser = cache(async () => {
   // Session lookup touches the database and Auth.js uses crypto randomness,
@@ -30,11 +32,4 @@ export async function requireAdmin(): Promise<CurrentUser> {
   if (!user) redirect("/signin?callbackUrl=%2Fadmin");
   if (user.role !== "ADMIN") notFound();
   return user;
-}
-
-export function safeCallbackUrl(value: unknown, fallback = "/account"): string {
-  // Only allow same-origin relative paths, never "//evil.com" or absolute URLs.
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
-    ? value
-    : fallback;
 }
