@@ -7,7 +7,9 @@ export class LocalStorage implements StorageDriver {
   constructor(private readonly root: string) {}
 
   static fromEnv() {
-    return new LocalStorage(path.resolve(process.env.STORAGE_LOCAL_DIR ?? "./storage"));
+    return new LocalStorage(
+      path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_LOCAL_DIR ?? "./storage"),
+    );
   }
 
   private resolve(key: string) {

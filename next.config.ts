@@ -1,19 +1,26 @@
 import type { NextConfig } from "next";
+import { blobBaseUrl } from "./src/lib/storage/blob-url";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-/** Public origin of the S3/CDN bucket, when the S3 storage driver is used. */
-const s3PublicUrl = process.env.S3_PUBLIC_URL ? new URL(process.env.S3_PUBLIC_URL) : null;
+/** Public origin of uploaded photos when they live in Vercel Blob or an S3 bucket. */
+const mediaBase =
+  process.env.STORAGE_DRIVER === "blob"
+    ? blobBaseUrl()
+    : process.env.STORAGE_DRIVER === "s3"
+      ? (process.env.S3_PUBLIC_URL ?? null)
+      : null;
+const mediaUrl = mediaBase ? new URL(mediaBase) : null;
 
 const csp = [
   "default-src 'self'",
   // Next.js inlines its bootstrap scripts; nonces would force every page to be dynamic.
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${s3PublicUrl ? ` ${s3PublicUrl.origin}` : ""} https://lh3.googleusercontent.com`,
+  `img-src 'self' data: blob:${mediaUrl ? ` ${mediaUrl.origin}` : ""} https://lh3.googleusercontent.com`,
   "font-src 'self'",
   `connect-src 'self'${isDev ? " ws:" : ""}`,
-  "form-action 'self' https://checkout.stripe.com https://accounts.google.com",
+  "form-action 'self' https://accounts.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "object-src 'none'",
@@ -50,17 +57,19 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     localPatterns: [{ pathname: "/media/**" }],
     qualities: [75, 85],
-    remotePatterns: s3PublicUrl
+    remotePatterns: mediaUrl
       ? [
           {
-            protocol: s3PublicUrl.protocol.replace(":", "") as "http" | "https",
-            hostname: s3PublicUrl.hostname,
-            pathname: `${s3PublicUrl.pathname.replace(/\/$/, "")}/**`,
+            protocol: mediaUrl.protocol.replace(":", "") as "http" | "https",
+            hostname: mediaUrl.hostname,
+            pathname: `${mediaUrl.pathname.replace(/\/$/, "")}/**`,
           },
         ]
       : [],
   },
   experimental: {
+    // Fewer build workers on low-memory machines, e.g. NEXT_BUILD_CPUS=1.
+    cpus: process.env.NEXT_BUILD_CPUS ? Number(process.env.NEXT_BUILD_CPUS) : undefined,
     serverActions: {
       // Product and sell-request photo uploads (validated again server-side).
       bodySizeLimit: "12mb",
