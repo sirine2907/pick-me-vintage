@@ -20,12 +20,15 @@ async function newShopper(browser: Browser) {
   return context.newPage();
 }
 
-const inBagLink = (page: Page) => page.getByRole("link", { name: /In your bag/ });
-const heldNotice = (page: Page) => page.getByText("Someone has this in their bag right now.");
-const addButton = (page: Page) => page.getByRole("button", { name: "Add to bag", exact: true });
+const inBagLink = (page: Page) => page.getByRole("link", { name: /Dans votre panier/ });
+// exact: the error toast repeats this sentence inside a longer message.
+const heldNotice = (page: Page) =>
+  page.getByText("Quelqu'un l'a dans son panier en ce moment.", { exact: true });
+const addButton = (page: Page) =>
+  page.getByRole("button", { name: "Ajouter au panier", exact: true });
 
 test("a held piece can't be added by another shopper", async ({ browser }) => {
-  const path = "/products/lace-trim-camisole-in-champagne";
+  const path = "/products/caraco-champagne-borde-de-dentelle";
   const first = await newShopper(browser);
   const second = await newShopper(browser);
 
@@ -38,7 +41,7 @@ test("a held piece can't be added by another shopper", async ({ browser }) => {
 });
 
 test("only one shopper wins when both add at the same moment", async ({ browser }) => {
-  const slug = "western-snap-shirt";
+  const slug = "chemise-western-a-pressions";
   const first = await newShopper(browser);
   const second = await newShopper(browser);
 
@@ -58,11 +61,11 @@ test("only one shopper wins when both add at the same moment", async ({ browser 
   await open(winner, "/cart");
   await expect(winner.getByTestId("cart-item")).toHaveCount(1);
   await open(loser, "/cart");
-  await expect(loser.getByText("Your bag is light as a feather")).toBeVisible();
+  await expect(loser.getByText("Votre panier est léger comme une plume")).toBeVisible();
 });
 
 test("removing a piece puts it back on the rail", async ({ browser }) => {
-  const path = "/products/cashmere-crewneck-in-oatmeal";
+  const path = "/products/pull-col-rond-en-cachemire-avoine";
   const first = await newShopper(browser);
   const second = await newShopper(browser);
 
@@ -73,9 +76,9 @@ test("removing a piece puts it back on the rail", async ({ browser }) => {
 
   await open(first, "/cart");
   await first
-    .getByRole("button", { name: "Remove Cashmere crewneck in oatmeal from your bag" })
+    .getByRole("button", { name: "Retirer Pull col rond en cachemire avoine du panier" })
     .click();
-  await expect(first.getByText("Your bag is light as a feather")).toBeVisible();
+  await expect(first.getByText("Votre panier est léger comme une plume")).toBeVisible();
 
   await open(second, path);
   await addToBag(second);
@@ -83,7 +86,7 @@ test("removing a piece puts it back on the rail", async ({ browser }) => {
 });
 
 test("an expired hold frees the piece for the next shopper", async ({ browser }) => {
-  const slug = "fair-isle-yoke-sweater";
+  const slug = "pull-a-empiecement-jacquard";
   const first = await newShopper(browser);
   const second = await newShopper(browser);
 
@@ -103,7 +106,7 @@ test("an expired hold frees the piece for the next shopper", async ({ browser })
   await addToBag(second);
 
   await open(first, "/cart");
-  await expect(first.getByText("Your bag is light as a feather")).toBeVisible();
+  await expect(first.getByText("Votre panier est léger comme une plume")).toBeVisible();
   await open(second, "/cart");
-  await expect(second.getByTestId("cart-item")).toContainText("Fair Isle yoke sweater");
+  await expect(second.getByTestId("cart-item")).toContainText("Pull à empiècement jacquard");
 });

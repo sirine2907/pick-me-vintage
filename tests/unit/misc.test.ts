@@ -3,17 +3,42 @@ import { bucketByDay } from "@/features/admin/stats";
 import { slugify } from "@/features/admin/products/schema";
 import { safeCallbackUrl } from "@/features/auth/callback-url";
 import { generateOrderNumber } from "@/features/checkout/orders";
-import { addressSchema } from "@/features/account/schemas";
+import { addressSchema, formatPhone, normalizePhone } from "@/features/account/schemas";
+import { checkoutSchema } from "@/features/checkout/schemas";
 import { cmToInches } from "@/features/catalog/schemas";
 import { formatPrice } from "@/lib/money";
 import { assertSafeKey } from "@/lib/storage/types";
 
+/** Intl puts (narrow) no-break spaces in prices; compare with plain spaces. */
+const price = (millimes: number) => formatPrice(millimes).replace(/\s/g, " ");
+
 describe("formatPrice", () => {
-  it("drops cents for whole dollars and keeps them otherwise", () => {
-    expect(formatPrice(4500)).toBe("$45");
-    expect(formatPrice(4550)).toBe("$45.50");
-    expect(formatPrice(42570)).toBe("$425.70");
-    expect(formatPrice(0)).toBe("$0");
+  it("shows whole dinars without decimals and keeps the 3 millime digits otherwise", () => {
+    expect(price(45000)).toBe("45 DT");
+    expect(price(45500)).toBe("45,500 DT");
+    expect(price(1250000)).toBe("1 250 DT");
+    expect(price(0)).toBe("0 DT");
+  });
+});
+
+describe("Tunisian phone numbers", () => {
+  it("accepts the usual ways of writing a number and keeps the 8 digits", () => {
+    expect(normalizePhone("22 123 456")).toBe("22123456");
+    expect(normalizePhone("+216 98 765 432")).toBe("98765432");
+    expect(normalizePhone("00216-55.443.322")).toBe("55443322");
+    expect(normalizePhone("71 000 000")).toBe("71000000");
+  });
+
+  it("rejects numbers that are too short, too long or not Tunisian", () => {
+    expect(normalizePhone("2212345")).toBeNull();
+    expect(normalizePhone("221234567")).toBeNull();
+    expect(normalizePhone("02123456")).toBeNull();
+    expect(normalizePhone("+33 6 12 34 56 78")).toBeNull();
+    expect(normalizePhone("abc")).toBeNull();
+  });
+
+  it("formats numbers in groups for reading", () => {
+    expect(formatPhone("22123456")).toBe("22 123 456");
   });
 });
 
@@ -40,7 +65,7 @@ describe("storage keys", () => {
 describe("order numbers", () => {
   it("are short, readable and avoid ambiguous characters", () => {
     for (let i = 0; i < 200; i++) {
-      expect(generateOrderNumber()).toMatch(/^SB-[2-9A-HJ-NP-Z]{6}$/);
+      expect(generateOrderNumber()).toMatch(/^PMV-[2-9A-HJ-NP-Z]{6}$/);
     }
   });
 });
@@ -60,18 +85,45 @@ describe("cmToInches", () => {
 });
 
 describe("addressSchema", () => {
-  it("normalises optional fields to null and validates the country", () => {
+  it("normalises the phone, turns empty optional fields into null and checks the governorate", () => {
     const parsed = addressSchema.parse({
-      name: "Juniper Hale",
-      line1: "42 Larkspur Lane",
+      name: "Yasmine Ben Salah",
+      phone: "+216 22 123 456",
+      governorate: "Tunis",
+      city: "La Marsa",
+      line1: "12 rue Habib Thameur",
       line2: "",
-      city: "Portland",
-      postalCode: "97209",
-      country: "US",
+      postalCode: "",
     });
+    expect(parsed.phone).toBe("22123456");
     expect(parsed.line2).toBeNull();
+    expect(parsed.postalCode).toBeNull();
     expect(parsed.isDefault).toBe(false);
-    expect(addressSchema.safeParse({ ...parsed, country: "ZZ" }).success).toBe(false);
+    expect(addressSchema.safeParse({ ...parsed, governorate: "Paris" }).success).toBe(false);
+    expect(addressSchema.safeParse({ ...parsed, postalCode: "123" }).success).toBe(false);
+  });
+});
+
+describe("checkoutSchema", () => {
+  const base = {
+    name: "Ines Trabelsi",
+    phone: "98765432",
+    governorate: "Sfax",
+    city: "Sfax Ville",
+    line1: "Route de Tunis km 4",
+  };
+
+  it("works without an email or a note", () => {
+    const parsed = checkoutSchema.parse({ ...base, email: "", note: "" });
+    expect(parsed.email).toBeNull();
+    expect(parsed.note).toBeNull();
+  });
+
+  it("checks the email when one is given", () => {
+    expect(checkoutSchema.safeParse({ ...base, email: "nope" }).success).toBe(false);
+    expect(checkoutSchema.parse({ ...base, email: " Ines@Example.com " }).email).toBe(
+      "ines@example.com",
+    );
   });
 });
 
@@ -80,18 +132,18 @@ describe("bucketByDay", () => {
     const now = new Date("2026-10-29T15:00:00Z");
     const days = bucketByDay(
       [
-        { paidAt: new Date("2026-10-29T09:00:00Z"), totalCents: 5000 },
-        { paidAt: new Date("2026-10-29T10:00:00Z"), totalCents: 2500 },
-        { paidAt: new Date("2026-10-27T10:00:00Z"), totalCents: 1000 },
-        { paidAt: new Date("2026-09-01T10:00:00Z"), totalCents: 9999 }, // outside the window
-        { paidAt: null, totalCents: 123 },
+        { deliveredAt: new Date("2026-10-29T09:00:00Z"), totalMillimes: 5000 },
+        { deliveredAt: new Date("2026-10-29T10:00:00Z"), totalMillimes: 2500 },
+        { deliveredAt: new Date("2026-10-27T10:00:00Z"), totalMillimes: 1000 },
+        { deliveredAt: new Date("2026-09-01T10:00:00Z"), totalMillimes: 9999 }, // outside the window
+        { deliveredAt: null, totalMillimes: 123 },
       ],
       7,
       now,
     );
     expect(days).toHaveLength(7);
-    expect(days.at(-1)).toEqual({ date: "2026-10-29", cents: 7500, orders: 2 });
-    expect(days.at(-3)).toEqual({ date: "2026-10-27", cents: 1000, orders: 1 });
-    expect(days.reduce((sum, d) => sum + d.cents, 0)).toBe(8500);
+    expect(days.at(-1)).toEqual({ date: "2026-10-29", millimes: 7500, orders: 2 });
+    expect(days.at(-3)).toEqual({ date: "2026-10-27", millimes: 1000, orders: 1 });
+    expect(days.reduce((sum, d) => sum + d.millimes, 0)).toBe(8500);
   });
 });

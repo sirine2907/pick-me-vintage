@@ -1,108 +1,103 @@
-import { expect, test } from "@playwright/test";
-import { AS_CUSTOMER, addToBag, open, settled } from "./support";
+import { type Page, expect, test } from "@playwright/test";
+import { addToBag, open, settled } from "./support";
 
-test.describe("guest purchase", () => {
-  test("buys a piece from product page to confirmation", async ({ page }) => {
-    await open(page, "/products/polka-dot-tea-dress");
-    await addToBag(page);
+/** Intl puts no-break spaces in prices. */
+const price = (text: string) => new RegExp(text.replace(" ", "\\s"));
 
-    await open(page, "/cart");
-    await expect(page.getByTestId("cart-item")).toHaveCount(1);
-    await expect(page.getByTestId("cart-item")).toContainText("Polka dot tea dress");
-    await expect(page.getByTestId("reservation-timer")).toBeVisible();
-    // $48 piece plus $6.95 shipping.
-    await expect(page.getByTestId("cart-total")).toHaveText("$54.95");
+async function fillCheckout(page: Page) {
+  await page.getByLabel("Nom et prénom").fill("Sami Ben Ali");
+  await page.getByLabel("Téléphone").fill("+216 22 333 444");
+  await page.getByLabel("Gouvernorat").selectOption("Sousse");
+  await page.getByLabel("Ville / délégation").fill("Sahloul");
+  await page.getByLabel("Adresse", { exact: true }).fill("Rue Ibn Khaldoun 14");
+}
 
-    await page.getByTestId("checkout-button").click();
-    await page.waitForURL(/\/checkout\/mock\//);
-    await settled(page);
+async function toCheckout(page: Page, slug: string) {
+  await open(page, `/products/${slug}`);
+  await addToBag(page);
+  await open(page, "/cart");
+  await page.getByTestId("checkout-button").click();
+  await page.waitForURL(/\/checkout$/);
+  await settled(page);
+}
 
-    await page.getByLabel("Email", { exact: true }).fill("guest@example.com");
-    await page.getByLabel("Full name").fill("Wren Guest");
-    await page.getByLabel("Address", { exact: true }).fill("12 Orchard Road");
-    await page.getByLabel("City").fill("Portland");
-    await page.getByLabel("Postal code").fill("97209");
-    await page.getByLabel("State / region").fill("OR");
-    await page.getByTestId("mock-pay").click();
+test("orders a piece with cash on delivery and tracks it", async ({ page, browser }) => {
+  await open(page, "/products/robe-a-pois");
+  await addToBag(page);
 
-    await page.waitForURL(/\/checkout\/success/);
-    const confirmation = page.getByTestId("order-confirmation");
-    await expect(confirmation.getByRole("heading", { name: "It's all yours." })).toBeVisible();
-    await expect(confirmation).toContainText("Polka dot tea dress");
-    await expect(confirmation).toContainText("guest@example.com");
-    await expect(confirmation).toContainText("Shipping to Wren Guest, 12 Orchard Road");
+  await open(page, "/cart");
+  await expect(page.getByTestId("cart-item")).toHaveCount(1);
+  await expect(page.getByTestId("cart-item")).toContainText("Robe à pois");
+  await expect(page.getByTestId("reservation-timer")).toBeVisible();
+  // 48 DT piece plus 8 DT delivery.
+  await expect(page.getByTestId("cart-total")).toHaveText(price("56 DT"));
 
-    // The piece is gone for good, and the bag is empty again.
-    await open(page, "/products/polka-dot-tea-dress");
-    await expect(page.getByTestId("sold-panel")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add to bag", exact: true })).toBeHidden();
+  await page.getByTestId("checkout-button").click();
+  await page.waitForURL(/\/checkout$/);
+  await settled(page);
+  await fillCheckout(page);
+  await page.getByLabel(/Un message pour nous/).fill("Appelez après 18h");
+  await page.getByTestId("place-order-button").click();
 
-    await open(page, "/cart");
-    await expect(page.getByText("Your bag is light as a feather")).toBeVisible();
-  });
+  await page.waitForURL(/\/checkout\/success/);
+  const confirmation = page.getByTestId("order-confirmation");
+  await expect(confirmation.getByRole("heading", { name: "Merci Sami !" })).toBeVisible();
+  await expect(confirmation).toContainText("Robe à pois");
+  await expect(confirmation).toContainText("22 333 444");
+  await expect(confirmation).toContainText("Rue Ibn Khaldoun 14, Sahloul, Sousse");
+  const number = (await confirmation.getByText(/^Commande /).textContent())!.replace(
+    "Commande ",
+    "",
+  );
 
-  test("shows a validation error when the payment form is incomplete", async ({ page }) => {
-    await open(page, "/products/striped-poplin-button-down");
-    await addToBag(page);
-    await open(page, "/cart");
-    await page.getByTestId("checkout-button").click();
-    await page.waitForURL(/\/checkout\/mock\//);
-    await settled(page);
+  // The piece is sold, and the bag is empty again.
+  await open(page, "/products/robe-a-pois");
+  await expect(page.getByTestId("sold-panel")).toBeVisible();
+  await open(page, "/cart");
+  await expect(page.getByText("Votre panier est léger comme une plume")).toBeVisible();
 
-    await page.getByTestId("mock-pay").click();
+  // Someone else can follow the order with its number and the phone, nothing less.
+  const other = await (await browser.newContext()).newPage();
+  await open(other, "/track");
+  await other.getByLabel("Numéro de commande").fill(number);
+  await other.getByLabel("Téléphone").fill("22111111");
+  await other.getByRole("button", { name: "Suivre" }).click();
+  await expect(other.getByText("Aucune commande ne correspond")).toBeVisible();
+  await other.getByLabel("Numéro de commande").fill(number);
+  await other.getByLabel("Téléphone").fill("22 333 444");
+  await other.getByRole("button", { name: "Suivre" }).click();
+  await expect(other.getByTestId("tracked-order")).toContainText("Reçue · on vous appelle");
 
-    await expect(page.getByText("Enter an email for the receipt")).toBeVisible();
-    await expect(page).toHaveURL(/\/checkout\/mock\//);
-  });
-
-  test("keeps the piece held when checkout is cancelled", async ({ page }) => {
-    await open(page, "/products/broderie-anglaise-peasant-top");
-    await addToBag(page);
-    await open(page, "/cart");
-    await page.getByTestId("checkout-button").click();
-    await page.waitForURL(/\/checkout\/mock\//);
-
-    await page.getByRole("link", { name: /Back to Second Bloom/ }).click();
-
-    await page.waitForURL(/\/cart\?checkout=cancelled/);
-    await expect(page.getByText("Checkout cancelled.")).toBeVisible();
-    await expect(page.getByTestId("cart-item")).toContainText("Broderie anglaise peasant top");
-    await expect(page.getByTestId("reservation-timer")).toContainText("Held during checkout");
-  });
+  // And the confirmation page is not readable without the buyer's cookie.
+  await other.goto(`/checkout/success?order=${number}`);
+  await other.waitForURL(/\/track$/);
 });
 
-test.describe("signed-in purchase", () => {
-  test.use({ storageState: AS_CUSTOMER });
+test("checks the delivery form before sending the order", async ({ page }) => {
+  await toCheckout(page, "chemise-rayee-en-popeline");
+  await page.getByTestId("place-order-button").click();
 
-  test("uses a saved address and lists the order in the account", async ({ page }) => {
-    await open(page, "/products/rust-shirt-dress-with-tortoiseshell-buttons");
-    await addToBag(page);
+  await expect(page.getByText("Indiquez le nom et prénom")).toBeVisible();
+  await expect(page.getByText("Choisissez un gouvernorat")).toBeVisible();
 
-    await open(page, "/cart");
-    // Default address is preselected.
-    await expect(page.getByRole("radio", { name: /42 Larkspur Lane/ })).toBeChecked();
-    await page.getByTestId("checkout-button").click();
-    await page.waitForURL(/\/checkout\/mock\//);
-    await settled(page);
+  await fillCheckout(page);
+  await page.getByLabel("Téléphone").fill("123");
+  await page.getByTestId("place-order-button").click();
+  await expect(page.getByText("Numéro tunisien à 8 chiffres")).toBeVisible();
+  await expect(page).toHaveURL(/\/checkout$/);
+});
 
-    // Email and shipping come from the account, so neither needs typing.
-    await expect(page.getByLabel("Email", { exact: true })).toHaveValue(
-      "customer@secondbloom.test",
-    );
-    await expect(page.getByLabel("Full name")).toBeHidden();
-    await page.getByTestId("mock-pay").click();
+test("an optional email can be left empty or filled in", async ({ page }) => {
+  await toCheckout(page, "blouse-paysanne-en-broderie-anglaise");
+  await fillCheckout(page);
+  await page.getByLabel(/^Email/).fill("pas-un-email");
+  await page.getByTestId("place-order-button").click();
+  await expect(page.getByText("Adresse email invalide")).toBeVisible();
 
-    await page.waitForURL(/\/checkout\/success/);
-    const confirmation = page.getByTestId("order-confirmation");
-    await expect(confirmation.getByRole("heading", { name: "It's all yours." })).toBeVisible();
-    await expect(confirmation).toContainText("Shipping to Juniper Hale, 42 Larkspur Lane");
-
-    const eyebrow = await confirmation.getByText(/^Order /).innerText();
-    const orderNumber = eyebrow.replace(/^Order /i, "");
-
-    await open(page, "/account");
-    const order = page.getByRole("link", { name: new RegExp(orderNumber) });
-    await expect(order).toBeVisible();
-    await expect(order).toContainText("Rust shirt dress with tortoiseshell buttons");
-  });
+  await page.getByLabel(/^Email/).fill("sami@example.com");
+  await page.getByTestId("place-order-button").click();
+  await page.waitForURL(/\/checkout\/success/);
+  await expect(page.getByTestId("order-confirmation")).toContainText(
+    "Blouse paysanne en broderie anglaise",
+  );
 });

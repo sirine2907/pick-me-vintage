@@ -2,7 +2,8 @@ import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 const testDatabaseUrl =
-  process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5433/second_bloom_test";
+  process.env.TEST_DATABASE_URL ??
+  "postgresql://postgres:postgres@localhost:5433/pick_me_vintage_test";
 
 const shared = {
   resolve: {

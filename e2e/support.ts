@@ -2,9 +2,8 @@ import { type Page, expect } from "@playwright/test";
 import { Pool } from "pg";
 import { e2eEnv } from "../playwright.config";
 
-/** Signed-in browser states written by global-setup.ts. */
+/** Signed-in admin browser state written by global-setup.ts. */
 export const AS_ADMIN = "e2e/.auth/admin.json";
-export const AS_CUSTOMER = "e2e/.auth/customer.json";
 
 /** Direct database access, for arranging states the UI can't reach quickly. */
 export function connectDb() {
@@ -44,6 +43,6 @@ export async function open(page: Page, path: string) {
 
 /** Adds the piece on the current product page to the bag. */
 export async function addToBag(page: Page) {
-  await page.getByRole("button", { name: "Add to bag", exact: true }).click();
-  await page.getByRole("link", { name: /In your bag/ }).waitFor();
+  await page.getByRole("button", { name: "Ajouter au panier", exact: true }).click();
+  await page.getByRole("link", { name: /Dans votre panier/ }).waitFor();
 }

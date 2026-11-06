@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CHECKOUT_HOLD_MS,
-  CHECKOUT_SESSION_MS,
+  MAX_HOLD_MS,
   RESERVATION_MS,
   describeCountdown,
   formatCountdown,
@@ -10,8 +10,8 @@ import {
   reservationExpiry,
 } from "@/features/cart/reservation-time";
 import {
-  FREE_SHIPPING_THRESHOLD_CENTS,
-  SHIPPING_FLAT_CENTS,
+  FREE_SHIPPING_THRESHOLD_MILLIMES,
+  SHIPPING_FLAT_MILLIMES,
   computeCartTotals,
 } from "@/features/cart/totals";
 
@@ -19,31 +19,31 @@ describe("computeCartTotals", () => {
   it("is all zeros for an empty bag (no shipping on nothing)", () => {
     expect(computeCartTotals([])).toEqual({
       itemCount: 0,
-      subtotalCents: 0,
-      shippingCents: 0,
-      totalCents: 0,
-      freeShippingRemainingCents: 0,
+      subtotalMillimes: 0,
+      shippingMillimes: 0,
+      totalMillimes: 0,
+      freeShippingRemainingMillimes: 0,
     });
   });
 
   it("adds flat shipping under the threshold", () => {
-    const totals = computeCartTotals([{ priceCents: 4500 }, { priceCents: 3000 }]);
-    expect(totals.subtotalCents).toBe(7500);
-    expect(totals.shippingCents).toBe(SHIPPING_FLAT_CENTS);
-    expect(totals.totalCents).toBe(7500 + SHIPPING_FLAT_CENTS);
-    expect(totals.freeShippingRemainingCents).toBe(FREE_SHIPPING_THRESHOLD_CENTS - 7500);
+    const totals = computeCartTotals([{ priceMillimes: 4500 }, { priceMillimes: 3000 }]);
+    expect(totals.subtotalMillimes).toBe(7500);
+    expect(totals.shippingMillimes).toBe(SHIPPING_FLAT_MILLIMES);
+    expect(totals.totalMillimes).toBe(7500 + SHIPPING_FLAT_MILLIMES);
+    expect(totals.freeShippingRemainingMillimes).toBe(FREE_SHIPPING_THRESHOLD_MILLIMES - 7500);
   });
 
   it("ships free at exactly the threshold", () => {
-    const totals = computeCartTotals([{ priceCents: FREE_SHIPPING_THRESHOLD_CENTS }]);
-    expect(totals.shippingCents).toBe(0);
-    expect(totals.totalCents).toBe(FREE_SHIPPING_THRESHOLD_CENTS);
-    expect(totals.freeShippingRemainingCents).toBe(0);
+    const totals = computeCartTotals([{ priceMillimes: FREE_SHIPPING_THRESHOLD_MILLIMES }]);
+    expect(totals.shippingMillimes).toBe(0);
+    expect(totals.totalMillimes).toBe(FREE_SHIPPING_THRESHOLD_MILLIMES);
+    expect(totals.freeShippingRemainingMillimes).toBe(0);
   });
 
   it("rejects fractional or negative prices", () => {
-    expect(() => computeCartTotals([{ priceCents: 10.5 }])).toThrow();
-    expect(() => computeCartTotals([{ priceCents: -1 }])).toThrow();
+    expect(() => computeCartTotals([{ priceMillimes: 10.5 }])).toThrow();
+    expect(() => computeCartTotals([{ priceMillimes: -1 }])).toThrow();
   });
 });
 
@@ -78,13 +78,13 @@ describe("reservation timing", () => {
   });
 
   it("describes time left for screen readers", () => {
-    expect(describeCountdown(10 * 60_000)).toBe("10 minutes left");
-    expect(describeCountdown(30_000)).toBe("Less than a minute left");
-    expect(describeCountdown(0)).toBe("Your hold has expired");
+    expect(describeCountdown(10 * 60_000)).toBe("Encore 10 minutes");
+    expect(describeCountdown(30_000)).toBe("Moins d'une minute");
+    expect(describeCountdown(0)).toBe("Votre réservation a expiré");
   });
 
-  it("extends holds past the payment session so a paying shopper never loses a piece", () => {
-    expect(CHECKOUT_SESSION_MS).toBeGreaterThanOrEqual(30 * 60 * 1000); // Stripe's minimum
-    expect(CHECKOUT_HOLD_MS).toBeGreaterThan(CHECKOUT_SESSION_MS);
+  it("gives more time at checkout, but never lets a hold last forever", () => {
+    expect(CHECKOUT_HOLD_MS).toBeGreaterThan(RESERVATION_MS);
+    expect(MAX_HOLD_MS).toBeGreaterThan(CHECKOUT_HOLD_MS);
   });
 });

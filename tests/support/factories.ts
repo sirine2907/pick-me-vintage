@@ -8,7 +8,7 @@ export async function resetDatabase() {
     TRUNCATE TABLE "Reservation", "OrderItem", "Order", "Cart", "WishlistItem", "StockAlert",
       "DropReminder", "SellRequestPhoto", "SellRequest", "ProductImage", "_EditToProduct",
       "Product", "Edit", "Drop", "Category", "Address", "Session", "Account", "User",
-      "WebhookEvent", "RateLimit" RESTART IDENTITY CASCADE
+      "RateLimit" RESTART IDENTITY CASCADE
   `);
 }
 
@@ -36,7 +36,7 @@ export async function createProduct(
       fabric: "Cotton",
       condition: "EXCELLENT",
       measurements: [{ label: "Length", cm: 60 }],
-      priceCents: 4500,
+      priceMillimes: 45000,
       status: "AVAILABLE",
       publishedAt: new Date(),
       ...overrides,

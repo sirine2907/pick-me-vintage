@@ -1,54 +1,28 @@
 import { execSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { Client } from "pg";
+import { mkdirSync } from "node:fs";
+import { chromium } from "@playwright/test";
 import { BASE_URL, e2eEnv } from "../playwright.config";
+import { AS_ADMIN } from "./support";
 
 export const AUTH_DIR = "e2e/.auth";
 
 /**
- * Fresh, seeded database for every run, plus signed-in browser states for the
- * seeded admin and customer. Sessions are inserted straight into the
- * database (Auth.js database strategy), so no test-only login code exists in
- * the app itself. Uses plain `pg` because Playwright's loader can't import the
- * generated Prisma client (it relies on `import.meta`).
+ * Fresh, seeded database for every run, then a signed-in browser state for
+ * the seeded admin, made by logging in through the real password form.
  */
 export default async function globalSetup() {
   const env = { ...process.env, ...e2eEnv };
   execSync("npx prisma migrate deploy", { stdio: "inherit", env });
   execSync("npx tsx prisma/seed/index.ts", { stdio: "inherit", env });
 
-  const db = new Client({ connectionString: e2eEnv.DATABASE_URL });
-  await db.connect();
   mkdirSync(AUTH_DIR, { recursive: true });
-  for (const [name, email] of [
-    ["admin", "admin@secondbloom.test"],
-    ["customer", "customer@secondbloom.test"],
-  ] as const) {
-    const sessionToken = crypto.randomUUID();
-    const { rowCount } = await db.query(
-      `INSERT INTO "Session" ("sessionToken", "userId", "expires", "updatedAt")
-       SELECT $1, "id", $2, now() FROM "User" WHERE "email" = $3`,
-      [sessionToken, new Date(Date.now() + 24 * 60 * 60 * 1000), email],
-    );
-    if (rowCount !== 1) throw new Error(`Seeded user ${email} not found`);
-    writeFileSync(
-      `${AUTH_DIR}/${name}.json`,
-      JSON.stringify({
-        cookies: [
-          {
-            name: "authjs.session-token",
-            value: sessionToken,
-            domain: new URL(BASE_URL).hostname,
-            path: "/",
-            expires: Math.floor(Date.now() / 1000) + 24 * 60 * 60,
-            httpOnly: true,
-            secure: false,
-            sameSite: "Lax",
-          },
-        ],
-        origins: [],
-      }),
-    );
-  }
-  await db.end();
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ baseURL: BASE_URL });
+  await page.goto("/signin/admin");
+  await page.getByLabel("Email").fill("admin@pickmevintage.test");
+  await page.getByLabel("Mot de passe").fill("demo-admin-password");
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.waitForURL((url) => url.pathname === "/admin");
+  await page.context().storageState({ path: AS_ADMIN });
+  await browser.close();
 }
