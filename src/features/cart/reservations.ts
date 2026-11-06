@@ -74,10 +74,7 @@ export async function releaseReservation(
   db: Db,
   { productId, cartId }: { productId: string; cartId: string },
 ): Promise<boolean> {
-  // Pieces already handed to checkout stay locked until the session ends.
-  const { count } = await db.reservation.deleteMany({
-    where: { productId, cartId, orderId: null },
-  });
+  const { count } = await db.reservation.deleteMany({ where: { productId, cartId } });
   return count > 0;
 }
 

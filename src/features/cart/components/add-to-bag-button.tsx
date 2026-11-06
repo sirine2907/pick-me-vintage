@@ -18,7 +18,7 @@ export function AddToBagButton({ productId, inBag }: { productId: string; inBag:
       <Button asChild size="lg" variant="outline" className="w-full">
         <Link href="/cart">
           <CheckIcon data-icon="inline-start" />
-          In your bag · view bag
+          Dans votre panier · voir
         </Link>
       </Button>
     );
@@ -35,7 +35,7 @@ export function AddToBagButton({ productId, inBag }: { productId: string; inBag:
           const result = await addToCart(productId);
           if (result.ok) {
             toast.success(result.message, {
-              action: { label: "View bag", onClick: () => router.push("/cart") },
+              action: { label: "Voir le panier", onClick: () => router.push("/cart") },
             });
           } else {
             toast.error(result.error);
@@ -54,7 +54,7 @@ export function AddToBagButton({ productId, inBag }: { productId: string; inBag:
           className="inline-flex items-center gap-2"
         >
           <ShoppingBagIcon className="size-4" aria-hidden="true" />
-          {pending ? "Holding it for you…" : "Add to bag"}
+          {pending ? "On vous la réserve…" : "Ajouter au panier"}
         </motion.span>
       </AnimatePresence>
     </Button>

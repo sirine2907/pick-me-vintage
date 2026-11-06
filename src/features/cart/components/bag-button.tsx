@@ -11,7 +11,7 @@ function BagLink({ count }: { count: number }) {
       <Link
         href="/cart"
         aria-label={
-          count > 0 ? `Your bag, ${count} ${count === 1 ? "piece" : "pieces"}` : "Your bag"
+          count > 0 ? `Mon panier, ${count} ${count === 1 ? "pièce" : "pièces"}` : "Mon panier"
         }
       >
         <ShoppingBagIcon className="size-5" />

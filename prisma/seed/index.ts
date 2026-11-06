@@ -1,18 +1,22 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
+import { slugify } from "../../src/features/admin/products/schema";
+import { hashPassword } from "../../src/lib/password";
 import { LocalStorage } from "../../src/lib/storage/local";
 import { S3Storage } from "../../src/lib/storage/s3";
 import { categories, drops, edits, products } from "./data";
 import { generateProductImages } from "./placeholders";
 
 /**
- * Seeds a realistic shop: categories, edits, three drops, ~44 one-of-a-kind
- * products with generated placeholder photos, an admin, a test customer and
- * some order history for the dashboard.
+ * DEMO DATA for development, screenshots and tests: categories, edits, three
+ * drops, ~44 one-of-a-kind products with generated placeholder photos, an
+ * admin, a test customer and some order history for the dashboard.
+ * Never run this against the real shop: it wipes everything first.
+ * (The real shop is set up with `npm run shop:setup` instead.)
  *
  *   npm run db:seed              wipe and reseed
- *   npm run db:seed -- --if-empty  only seed an empty database (Docker)
+ *   npm run db:seed -- --if-empty  only seed an empty database
  */
 
 const db = new PrismaClient({
@@ -20,18 +24,12 @@ const db = new PrismaClient({
 });
 const storage = process.env.STORAGE_DRIVER === "s3" ? S3Storage.fromEnv() : LocalStorage.fromEnv();
 
-export const ADMIN_EMAIL = "admin@secondbloom.test";
-export const CUSTOMER_EMAIL = "customer@secondbloom.test";
+export const ADMIN_EMAIL = "admin@pickmevintage.test";
+/** Development only, never used on the real shop. */
+export const ADMIN_PASSWORD = "demo-admin-password";
+export const CUSTOMER_EMAIL = "client@pickmevintage.test";
 
 const DAY = 24 * 60 * 60 * 1000;
-
-function slugify(text: string) {
-  return text
-    .toLowerCase()
-    .replace(/[''']/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
 async function wipe() {
   // Order matters: children before parents.
@@ -56,7 +54,6 @@ async function wipe() {
     db.verificationToken.deleteMany(),
     db.user.deleteMany(),
     db.newsletterSubscriber.deleteMany(),
-    db.webhookEvent.deleteMany(),
     db.rateLimit.deleteMany(),
   ]);
 }
@@ -90,8 +87,13 @@ async function main() {
   }
 
   console.info(`Generating ${products.length} products with placeholder photos…`);
-  const created: { id: string; title: string; priceCents: number; sold: boolean; key: string }[] =
-    [];
+  const created: {
+    id: string;
+    title: string;
+    priceMillimes: number;
+    sold: boolean;
+    key: string;
+  }[] = [];
   for (const p of products) {
     const slug = slugify(p.title);
     const images = await generateProductImages(slug, p.category, p.color);
@@ -115,7 +117,7 @@ async function main() {
         condition: p.condition,
         conditionNotes: p.conditionNotes,
         measurements: p.measurements.map(([label, cm]) => ({ label, cm })),
-        priceCents: p.price * 100,
+        priceMillimes: p.price * 1000,
         status: sold ? "SOLD" : "AVAILABLE",
         soldAt: sold ? new Date(now.getTime() - Math.max(1, p.daysAgo - 3) * DAY) : null,
         publishedAt,
@@ -125,9 +127,9 @@ async function main() {
           create: images.map((img, i) => ({
             key: keys[i],
             alt: [
-              `${p.title}, front view`,
-              `Close-up of the ${p.fabric.toLowerCase()} on the ${p.title.toLowerCase()}`,
-              `${p.title} laid flat`,
+              `${p.title}, vue de face`,
+              `Gros plan sur la matière : ${p.fabric.toLowerCase()}`,
+              `${p.title}, à plat`,
             ][i],
             width: img.width,
             height: img.height,
@@ -137,39 +139,50 @@ async function main() {
         },
       },
     });
-    created.push({ id: product.id, title: p.title, priceCents: p.price * 100, sold, key: keys[0] });
+    created.push({
+      id: product.id,
+      title: p.title,
+      priceMillimes: p.price * 1000,
+      sold,
+      key: keys[0],
+    });
     process.stdout.write(".");
   }
   console.info("");
 
   console.info("Creating users…");
   await db.user.create({
-    data: { email: ADMIN_EMAIL, name: "Margot (Admin)", role: "ADMIN", emailVerified: now },
+    data: {
+      email: ADMIN_EMAIL,
+      name: "Admin démo",
+      role: "ADMIN",
+      emailVerified: now,
+      passwordHash: await hashPassword(ADMIN_PASSWORD),
+    },
   });
   const customer = await db.user.create({
     data: {
       email: CUSTOMER_EMAIL,
-      name: "Juniper Hale",
+      name: "Yasmine Ben Salah",
       emailVerified: now,
       addresses: {
         create: [
           {
-            name: "Juniper Hale",
-            line1: "42 Larkspur Lane",
-            line2: "Apt 3B",
-            city: "Portland",
-            region: "OR",
-            postalCode: "97209",
-            country: "US",
+            name: "Yasmine Ben Salah",
+            phone: "22123456",
+            governorate: "Tunis",
+            city: "La Marsa",
+            line1: "12 rue Habib Thameur",
+            line2: "Immeuble Les Jasmins, 2e étage",
+            postalCode: "2070",
             isDefault: true,
           },
           {
-            name: "Juniper Hale (work)",
-            line1: "800 Market Street",
-            city: "Portland",
-            region: "OR",
-            postalCode: "97205",
-            country: "US",
+            name: "Yasmine Ben Salah (bureau)",
+            phone: "22123456",
+            governorate: "Ariana",
+            city: "Ariana Ville",
+            line1: "5 avenue de l'Environnement",
           },
         ],
       },
@@ -187,46 +200,58 @@ async function main() {
   console.info("Creating order history…");
   const soldItems = created.filter((p) => p.sold);
   const buyers = [
-    CUSTOMER_EMAIL,
-    "ines@example.com",
-    "mae@example.com",
-    "olive@example.com",
-    "rosa@example.com",
+    { name: "Yasmine Ben Salah", phone: "22123456", governorate: "Tunis", city: "La Marsa" },
+    { name: "Ines Trabelsi", phone: "98765432", governorate: "Sfax", city: "Sfax Ville" },
+    { name: "Mariem Gharbi", phone: "55443322", governorate: "Sousse", city: "Hammam Sousse" },
+    { name: "Sarra Jaziri", phone: "29887766", governorate: "Nabeul", city: "Hammamet" },
+    { name: "Rania Mejri", phone: "50112233", governorate: "Bizerte", city: "Bizerte Nord" },
   ];
-  // One order per sold piece, spread over the past month for the dashboard chart.
+  // Statuses for the seeded orders, newest first: some still to handle, the
+  // rest delivered (cash collected) and spread over the month for the chart.
+  const statuses = [
+    "PLACED",
+    "CONFIRMED",
+    "SHIPPED",
+    "DELIVERED",
+    "DELIVERED",
+    "DELIVERED",
+    "DELIVERED",
+  ] as const;
   for (const [i, item] of soldItems.entries()) {
-    const paidAt = new Date(now.getTime() - (i * 5 + 2) * DAY);
-    const shipping = item.priceCents >= 15000 ? 0 : 695;
-    const email = buyers[i % buyers.length];
+    const createdAt = new Date(now.getTime() - (i * 5 + 2) * DAY);
+    const shipping = item.priceMillimes >= 200000 ? 0 : 8000;
+    const buyer = buyers[i % buyers.length];
+    const status = statuses[Math.min(i, statuses.length - 1)];
+    const later = (days: number) => new Date(createdAt.getTime() + days * DAY);
     await db.order.create({
       data: {
-        number: `SB-${(100231 + i).toString(36).toUpperCase()}`,
-        email,
-        userId: email === CUSTOMER_EMAIL ? customer.id : null,
-        status: i < 2 ? "PAID" : "SHIPPED",
-        subtotalCents: item.priceCents,
-        shippingCents: shipping,
-        totalCents: item.priceCents + shipping,
-        paymentProvider: "mock",
-        checkoutSessionId: `seed_session_${i}`,
-        paymentIntentId: `seed_pi_${i}`,
-        paidAt,
-        createdAt: paidAt,
-        emailSentAt: paidAt,
+        number: `PMV-${(100231 + i).toString(36).toUpperCase()}`,
+        customerName: buyer.name,
+        phone: buyer.phone,
+        email: i === 0 ? CUSTOMER_EMAIL : null,
+        userId: i === 0 ? customer.id : null,
+        status,
+        subtotalMillimes: item.priceMillimes,
+        shippingMillimes: shipping,
+        totalMillimes: item.priceMillimes + shipping,
+        confirmedAt: status !== "PLACED" ? later(0.2) : null,
+        shippedAt: status === "SHIPPED" || status === "DELIVERED" ? later(1) : null,
+        deliveredAt: status === "DELIVERED" ? later(2) : null,
+        createdAt,
+        note: i === 0 ? "Appelez-moi après 18h svp" : null,
         shippingAddress: {
-          name: email === CUSTOMER_EMAIL ? "Juniper Hale" : "Seed Customer",
-          line1: "42 Larkspur Lane",
-          city: "Portland",
-          region: "OR",
-          postalCode: "97209",
-          country: "US",
+          name: buyer.name,
+          phone: buyer.phone,
+          governorate: buyer.governorate,
+          city: buyer.city,
+          line1: "12 rue Habib Thameur",
         },
         items: {
           create: [
             {
               productId: item.id,
               title: item.title,
-              priceCents: item.priceCents,
+              priceMillimes: item.priceMillimes,
               imageKey: item.key,
             },
           ],
@@ -241,29 +266,32 @@ async function main() {
   await db.sellRequest.create({
     data: {
       userId: customer.id,
-      title: "Hand-knit Aran jumper",
-      brand: "Unbranded",
-      category: "Knitwear",
+      contactName: "Yasmine Ben Salah",
+      phone: "22123456",
+      title: "Pull irlandais tricoté main",
+      brand: "Sans marque",
+      category: "Mailles",
       size: "M",
       era: "EIGHTIES",
       condition: "VERY_GOOD",
       description:
-        "My mum knit this in the 80s. Thick cream wool, cable pattern, one tiny darn at the cuff.",
-      askingPriceCents: 6000,
+        "Tricoté par ma mère dans les années 80. Grosse laine crème, torsades, une toute petite reprise au poignet.",
+      askingPriceMillimes: 60000,
       status: "REVIEWING",
       photos: { create: [{ key: "sell-requests/seed/demo-1.webp", width: 960, height: 1200 }] },
     },
   });
   await db.sellRequest.create({
     data: {
-      userId: customer.id,
-      title: "Levi's 550 relaxed jeans",
+      contactName: "Amel Hamdi",
+      phone: "97000111",
+      title: "Jean Levi's 550 relax",
       brand: "Levi's",
-      category: "Denim & Trousers",
+      category: "Jeans & pantalons",
       size: "S",
       era: "NINETIES",
       condition: "GOOD",
-      description: "Light wash, high waist. Some fraying at the hems.",
+      description: "Délavage clair, taille haute. Un peu effiloché aux ourlets.",
       status: "SUBMITTED",
     },
   });
@@ -275,11 +303,11 @@ async function main() {
     data: { email: CUSTOMER_EMAIL, userId: customer.id, dropId: dropIds.get("velvet-hour")! },
   });
   await db.newsletterSubscriber.createMany({
-    data: ["ines@example.com", "mae@example.com", CUSTOMER_EMAIL].map((email) => ({ email })),
+    data: ["ines@example.com", "mariem@example.com", CUSTOMER_EMAIL].map((email) => ({ email })),
   });
 
   console.info(
-    `Done: ${created.length} products, ${soldItems.length} orders. Admin: ${ADMIN_EMAIL}, customer: ${CUSTOMER_EMAIL}`,
+    `Done: ${created.length} products, ${soldItems.length} orders. Admin: ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}, customer: ${CUSTOMER_EMAIL}`,
   );
 }
 

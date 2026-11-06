@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const result = await rateLimit("signIn", ip);
     if (!result.ok) {
-      return new Response("Too many sign-in attempts. Please wait a few minutes.", {
+      return new Response("Trop de tentatives de connexion. Patientez quelques minutes.", {
         status: 429,
         headers: { "Retry-After": String(result.retryAfterSec) },
       });

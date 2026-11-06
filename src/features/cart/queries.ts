@@ -18,9 +18,8 @@ export async function getCart() {
     brand: r.product.brand,
     size: r.product.size,
     categoryName: r.product.category.name,
-    priceCents: r.product.priceCents,
+    priceMillimes: r.product.priceMillimes,
     expiresAt: r.expiresAt.toISOString(),
-    inCheckout: r.orderId !== null,
     image: r.product.images[0]
       ? {
           url: mediaUrl(r.product.images[0].key),

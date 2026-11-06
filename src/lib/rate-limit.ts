@@ -13,7 +13,14 @@ export const LIMITS = {
   signIn: { limit: 5, windowSec: 10 * 60 },
   /** Magic-link requests per email address. */
   signInEmail: { limit: 3, windowSec: 10 * 60 },
+  /** Admin password attempts per IP. */
+  passwordSignIn: { limit: 8, windowSec: 15 * 60 },
   form: { limit: 10, windowSec: 10 * 60 },
+  /** Cash-on-delivery orders per IP and per phone number (stops fake orders). */
+  order: { limit: 5, windowSec: 60 * 60 },
+  orderPhone: { limit: 4, windowSec: 24 * 60 * 60 },
+  /** Order tracking lookups per IP. */
+  trackOrder: { limit: 20, windowSec: 10 * 60 },
   sellRequest: { limit: 5, windowSec: 60 * 60 },
   cart: { limit: 60, windowSec: 60 },
 } as const;

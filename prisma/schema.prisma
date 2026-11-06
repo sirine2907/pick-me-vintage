@@ -1,4 +1,4 @@
-// Second Bloom data model.
+// Pick Me Vintage data model.
 // Every product is one-of-a-kind (quantity 1). Availability is derived from
 // `Product.status` plus an optional active `Reservation` row; the unique
 // constraint on `Reservation.productId` is what prevents double-selling.
@@ -26,6 +26,8 @@ model User {
   emailVerified DateTime?
   image         String?
   role          Role      @default(CUSTOMER)
+  /// scrypt hash, only set for admins who sign in with a password.
+  passwordHash  String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -128,7 +130,7 @@ model Product {
   conditionNotes String? // honest notes on flaws
   /// [{ "label": "Pit to pit", "cm": 48 }, ...]
   measurements   Json
-  priceCents     Int
+  priceMillimes     Int
   status         ProductStatus @default(DRAFT)
   dropId         String?
   publishedAt    DateTime?
@@ -148,7 +150,7 @@ model Product {
   @@index([status, publishedAt])
   @@index([categoryId])
   @@index([era])
-  @@index([priceCents])
+  @@index([priceMillimes])
 }
 
 model ProductImage {
@@ -215,64 +217,72 @@ model Reservation {
   id        String   @id @default(cuid())
   productId String   @unique
   cartId    String
-  orderId   String? // set while the holder is in checkout
   expiresAt DateTime
   createdAt DateTime @default(now())
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
 
   @@index([cartId])
   @@index([expiresAt])
 }
 
-// ─── Orders & payments ──────────────────────────────────────────────────────
+// ─── Orders (cash on delivery) ──────────────────────────────────────────────
 
+/// PLACED: the customer sent the order, the shop still has to call them.
+/// CONFIRMED: confirmed by phone, being packed.
+/// SHIPPED: handed to the delivery company.
+/// DELIVERED: the customer paid the courier, the money is in.
+/// CANCELLED / RETURNED: the pieces go back on sale.
 enum OrderStatus {
-  PENDING
-  PAID
+  PLACED
+  CONFIRMED
   SHIPPED
+  DELIVERED
   CANCELLED
-  EXPIRED
-  REFUNDED
+  RETURNED
 }
 
 model Order {
   id                String      @id @default(cuid())
-  number            String      @unique // human friendly, e.g. "SB-7K3Q9X"
+  number            String      @unique // human friendly, e.g. "PMV-7K3Q9X"
   userId            String?
+  customerName      String
+  phone             String // normalised to 8 digits, e.g. "22123456"
   email             String?
-  status            OrderStatus @default(PENDING)
-  currency          String      @default("usd")
-  subtotalCents     Int
-  shippingCents     Int
-  totalCents        Int
-  paymentProvider   String // "stripe" | "mock"
-  checkoutSessionId String?     @unique
-  paymentIntentId   String?
-  /// Snapshot of the shipping address at purchase time.
-  shippingAddress   Json?
-  paidAt            DateTime?
+  status            OrderStatus @default(PLACED)
+  subtotalMillimes  Int
+  shippingMillimes  Int
+  totalMillimes     Int
+  /// Snapshot of the delivery address at order time.
+  shippingAddress   Json
+  /// Message from the customer ("call after 6pm"...).
+  note              String?
+  /// Private notes for the shop (tracking number, call attempts...).
+  adminNote         String?
+  confirmedAt       DateTime?
+  shippedAt         DateTime?
+  deliveredAt       DateTime?
+  cancelledAt       DateTime?
   emailSentAt       DateTime?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
-  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
-  items        OrderItem[]
-  reservations Reservation[]
+  user  User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items OrderItem[]
 
   @@index([userId, createdAt])
-  @@index([status, paidAt])
+  @@index([status, createdAt])
+  @@index([phone])
 }
 
 model OrderItem {
-  id         String  @id @default(cuid())
-  orderId    String
-  productId  String
-  title      String // snapshot
-  priceCents Int // snapshot
-  imageKey   String?
+  id            String  @id @default(cuid())
+  orderId       String
+  productId     String
+  title         String // snapshot
+  priceMillimes Int // snapshot
+  imageKey      String?
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -281,27 +291,19 @@ model OrderItem {
   @@index([productId])
 }
 
-/// Processed Stripe webhook events, for idempotency.
-model WebhookEvent {
-  id          String   @id // Stripe event id
-  type        String
-  processedAt DateTime @default(now())
-}
-
 // ─── Account ────────────────────────────────────────────────────────────────
 
 model Address {
-  id         String   @id @default(cuid())
-  userId     String
-  name       String
-  line1      String
-  line2      String?
-  city       String
-  region     String?
-  postalCode String
-  country    String // ISO 3166-1 alpha-2
-  phone      String?
-  isDefault  Boolean  @default(false)
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  phone       String
+  governorate String // one of the 24 governorates, see features/account/schemas.ts
+  city        String // city or delegation
+  line1       String
+  line2       String?
+  postalCode  String?
+  isDefault   Boolean  @default(false)
   createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -368,7 +370,9 @@ enum SellRequestStatus {
 
 model SellRequest {
   id               String            @id @default(cuid())
-  userId           String
+  userId           String?
+  contactName      String
+  phone            String
   title            String
   brand            String
   category         String
@@ -376,14 +380,14 @@ model SellRequest {
   era              Era?
   condition        Condition
   description      String
-  askingPriceCents Int?
+  askingPriceMillimes Int?
   status           SellRequestStatus @default(SUBMITTED)
-  offerCents       Int?
+  offerMillimes       Int?
   adminNotes       String?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
-  user   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   photos SellRequestPhoto[]
 
   @@index([status, createdAt])

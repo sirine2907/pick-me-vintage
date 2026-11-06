@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 
-export const CART_COOKIE = "sb_cart";
+export const CART_COOKIE = "pmv_cart";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Reads the cart id from the cookie. Safe to call from Server Components. */

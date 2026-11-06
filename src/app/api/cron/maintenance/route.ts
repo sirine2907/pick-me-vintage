@@ -13,7 +13,7 @@ function authorized(request: Request) {
 }
 
 /**
- * Periodic housekeeping (Vercel Cron, every 5 minutes; see vercel.json).
+ * Daily housekeeping (Vercel Cron, see vercel.json).
  * Reservations already expire on their own because every query compares
  * `expiresAt` to now; this just keeps the tables tidy and sends reminders.
  */
@@ -21,19 +21,14 @@ export async function GET(request: Request) {
   if (!authorized(request)) return new Response("Unauthorized", { status: 401 });
   const now = new Date();
 
-  const [reservations, staleOrders, rateLimits] = await Promise.all([
+  const [reservations, rateLimits] = await Promise.all([
     purgeExpiredReservations(db, now),
-    db.order.updateMany({
-      where: { status: "PENDING", createdAt: { lt: new Date(now.getTime() - 2 * 60 * 60 * 1000) } },
-      data: { status: "EXPIRED" },
-    }),
     db.rateLimit.deleteMany({ where: { expiresAt: { lt: now } } }),
   ]);
   const reminders = await sendDueDropReminders(now);
 
   return Response.json({
     releasedReservations: reservations,
-    expiredOrders: staleOrders.count,
     clearedRateLimits: rateLimits.count,
     remindersSent: reminders,
   });

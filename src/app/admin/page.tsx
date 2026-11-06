@@ -4,27 +4,37 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ORDER_STATUS_LABELS } from "@/features/account/queries";
+import { ADMIN_STATUS } from "@/features/checkout/status";
 import { AdminPageHeader } from "@/features/admin/components/page-header";
 import { RevenueChart } from "@/features/admin/components/revenue-chart";
 import { getDashboardStats } from "@/features/admin/stats";
 import { requireAdmin } from "@/features/auth/session";
 import { formatPrice } from "@/lib/money";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Tableau de bord" };
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+/** "1 commande", "3 commandes" */
+function plural(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+const dateFormat = new Intl.DateTimeFormat("fr-TN", {
+  month: "short",
+  day: "numeric",
+  timeZone: "Africa/Tunis",
+  hourCycle: "h23",
+});
 
 export default function AdminDashboardPage() {
   return (
     <>
       <AdminPageHeader
-        title="Dashboard"
-        description="How the rail is doing."
+        title="Tableau de bord"
+        description="Comment va la boutique."
         actions={
           <Button asChild>
             <Link href="/admin/products/new">
-              <PlusIcon data-icon="inline-start" /> New product
+              <PlusIcon data-icon="inline-start" /> Nouvelle pièce
             </Link>
           </Button>
         }
@@ -41,20 +51,24 @@ async function Dashboard() {
   const stats = await getDashboardStats();
   const tiles = [
     {
-      label: "Revenue, 30 days",
-      value: formatPrice(stats.revenue30Cents),
-      note: `${stats.orders30} orders`,
-    },
-    { label: "Average order", value: formatPrice(stats.averageOrderCents), note: "last 30 days" },
-    {
-      label: "Revenue, all time",
-      value: formatPrice(stats.revenueAllTimeCents),
-      note: `${stats.ordersAllTime} orders`,
+      label: "Encaissé, 30 jours",
+      value: formatPrice(stats.revenue30Millimes),
+      note: plural(stats.orders30, "commande livrée", "commandes livrées"),
     },
     {
-      label: "On the rail",
+      label: "À encaisser",
+      value: formatPrice(stats.openMillimes),
+      note: plural(stats.openOrders, "commande en cours", "commandes en cours"),
+    },
+    {
+      label: "Encaissé, total",
+      value: formatPrice(stats.revenueAllTimeMillimes),
+      note: plural(stats.ordersAllTime, "commande livrée", "commandes livrées"),
+    },
+    {
+      label: "En vente",
       value: String(stats.availableProducts),
-      note: `${stats.liveHolds} in bags right now`,
+      note: `${stats.liveHolds} dans des paniers en ce moment`,
     },
   ];
 
@@ -76,9 +90,9 @@ async function Dashboard() {
           aria-labelledby="revenue-heading"
         >
           <h2 id="revenue-heading" className="font-sans text-base font-semibold">
-            Daily revenue
+            Encaissé par jour
           </h2>
-          <p className="mb-6 text-sm text-muted-foreground">Paid orders, last 30 days</p>
+          <p className="mb-6 text-sm text-muted-foreground">Commandes livrées, 30 derniers jours</p>
           <RevenueChart data={stats.daily} />
         </section>
 
@@ -87,36 +101,46 @@ async function Dashboard() {
           aria-labelledby="todo-heading"
         >
           <h2 id="todo-heading" className="font-sans text-base font-semibold">
-            Needs your eye
+            À faire
           </h2>
           <ul className="mt-4 space-y-3 text-sm">
             <li className="flex items-center justify-between gap-3 rounded-xl bg-sand/50 p-3">
               <span>
-                <strong className="font-semibold">{stats.pendingSellRequests}</strong> sell requests
-                to review
+                <strong className="font-semibold">{stats.ordersToConfirm}</strong>{" "}
+                {stats.ordersToConfirm === 1 ? "commande" : "commandes"} à confirmer par téléphone
               </span>
-              <Link href="/admin/sell-requests" className="link-hand shrink-0">
-                Review
+              <Link href="/admin/orders?tab=todo" className="link-hand shrink-0">
+                Appeler
               </Link>
             </li>
             <li className="flex items-center justify-between gap-3 rounded-xl bg-sand/50 p-3">
               <span>
-                <strong className="font-semibold">
-                  {stats.recent.filter((o) => o.status === "PAID").length}
-                </strong>{" "}
-                paid orders to ship
+                <strong className="font-semibold">{stats.ordersToShip}</strong>{" "}
+                {stats.ordersToShip === 1 ? "commande" : "commandes"} à remettre au livreur
               </span>
-              <Link href="/admin/orders" className="link-hand shrink-0">
-                Ship
+              <Link href="/admin/orders?tab=confirmed" className="link-hand shrink-0">
+                Voir
+              </Link>
+            </li>
+            <li className="flex items-center justify-between gap-3 rounded-xl bg-sand/50 p-3">
+              <span>
+                <strong className="font-semibold">{stats.pendingSellRequests}</strong>{" "}
+                {stats.pendingSellRequests === 1 ? "proposition" : "propositions"}
+                de vente à étudier
+              </span>
+              <Link href="/admin/sell-requests" className="link-hand shrink-0">
+                Voir
               </Link>
             </li>
           </ul>
-          <h3 className="mt-6 font-sans text-sm font-semibold">Best-selling categories</h3>
+          <h3 className="mt-6 font-sans text-sm font-semibold">Catégories qui partent le mieux</h3>
           <ul className="mt-3 space-y-2 text-sm">
             {stats.topCategories.map((c) => (
               <li key={c.name} className="flex justify-between">
                 <span>{c.name}</span>
-                <span className="text-muted-foreground tabular-nums">{c.sold} sold</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {plural(c.sold, "vendue", "vendues")}
+                </span>
               </li>
             ))}
           </ul>
@@ -129,20 +153,20 @@ async function Dashboard() {
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 id="recent-heading" className="font-sans text-base font-semibold">
-            Recent orders
+            Dernières commandes
           </h2>
           <Link href="/admin/orders" className="link-hand text-sm">
-            All orders
+            Toutes les commandes
           </Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[32rem] text-left text-sm">
             <thead className="text-muted-foreground">
               <tr>
-                <th className="pb-2 font-medium">Order</th>
-                <th className="pb-2 font-medium">Customer</th>
+                <th className="pb-2 font-medium">Commande</th>
+                <th className="pb-2 font-medium">Client</th>
                 <th className="pb-2 font-medium">Date</th>
-                <th className="pb-2 font-medium">Status</th>
+                <th className="pb-2 font-medium">Statut</th>
                 <th className="pb-2 text-right font-medium">Total</th>
               </tr>
             </thead>
@@ -150,12 +174,14 @@ async function Dashboard() {
               {stats.recent.map((order) => (
                 <tr key={order.id} className="border-t border-border">
                   <td className="py-3 font-medium">{order.number}</td>
-                  <td className="py-3 text-muted-foreground">{order.email ?? "Guest"}</td>
+                  <td className="py-3 text-muted-foreground">{order.customerName}</td>
                   <td className="py-3 text-muted-foreground">
-                    {dateFormat.format(order.paidAt ?? order.createdAt)}
+                    {dateFormat.format(order.createdAt)}
                   </td>
-                  <td className="py-3">{ORDER_STATUS_LABELS[order.status]}</td>
-                  <td className="py-3 text-right tabular-nums">{formatPrice(order.totalCents)}</td>
+                  <td className="py-3">{ADMIN_STATUS[order.status].label}</td>
+                  <td className="py-3 text-right tabular-nums">
+                    {formatPrice(order.totalMillimes)}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -10,11 +10,11 @@ import { getOrCreateCartId, readCartId } from "./cart-cookie";
 import { releaseReservation, reserveProduct } from "./reservations";
 
 const REASONS = {
-  not_found: "We couldn't find that piece.",
-  sold: "This piece has already found a home.",
-  unavailable: "This piece isn't available yet.",
+  not_found: "Pièce introuvable.",
+  sold: "Cette pièce a déjà trouvé preneur.",
+  unavailable: "Cette pièce n'est pas encore en vente.",
   held_by_someone_else:
-    "Someone else has this in their bag right now. If they don't check out, it'll come back soon.",
+    "Quelqu'un l'a dans son panier en ce moment. Si la commande n'est pas passée, elle revient bientôt.",
 } as const;
 
 export async function addToCart(
@@ -25,7 +25,7 @@ export async function addToCart(
 
   const { cartId } = await getOrCreateCartId();
   const limit = await rateLimit("cart", cartId);
-  if (!limit.ok) return fail("You're moving fast! Give it a moment and try again.");
+  if (!limit.ok) return fail("Doucement ! Réessayez dans un instant.");
 
   // Upsert covers a brand-new cookie as well as a cart row that was cleaned
   // up, and attaches the cart to the shopper once they sign in.
@@ -42,8 +42,8 @@ export async function addToCart(
   return {
     ok: true,
     message: result.alreadyHeld
-      ? "Already in your bag."
-      : "Added to your bag. It's yours for 15 minutes.",
+      ? "Déjà dans votre panier."
+      : "Ajoutée au panier. Elle est à vous pendant 15 minutes.",
     data: { expiresAt: result.expiresAt.toISOString(), alreadyHeld: result.alreadyHeld },
   };
 }
@@ -51,11 +51,11 @@ export async function addToCart(
 export async function removeFromCart(productId: unknown): Promise<ActionResult> {
   const parsed = idSchema.safeParse(productId);
   const cartId = await readCartId();
-  if (!parsed.success || !cartId) return fail("That piece isn't in your bag.");
+  if (!parsed.success || !cartId) return fail("Cette pièce n'est pas dans votre panier.");
 
   const removed = await releaseReservation(db, { productId: parsed.data, cartId });
   revalidatePath("/cart");
   return removed
-    ? { ok: true, message: "Removed from your bag. It's back on the rail." }
-    : fail("That piece is already in checkout or no longer held.");
+    ? { ok: true, message: "Retirée du panier. Elle est de nouveau en vente." }
+    : fail("Cette pièce n'est plus réservée pour vous.");
 }

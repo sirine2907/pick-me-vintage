@@ -14,7 +14,7 @@ import { describeCountdown, formatCountdown, remainingMs } from "../reservation-
 export function ReservationTimer({
   expiresAt,
   className,
-  label = "Held for you",
+  label = "Réservée pour vous",
 }: {
   expiresAt: string;
   className?: string;

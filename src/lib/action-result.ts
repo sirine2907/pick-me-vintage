@@ -14,5 +14,5 @@ export function invalid(error: z.ZodError) {
     const key = issue.path.join(".") || "_form";
     (fieldErrors[key] ??= []).push(issue.message);
   }
-  return fail("Please check the highlighted fields.", fieldErrors);
+  return fail("Merci de vérifier les champs en rouge.", fieldErrors);
 }

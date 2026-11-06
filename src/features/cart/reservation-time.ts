@@ -6,12 +6,10 @@
 export const RESERVATION_MINUTES = 15;
 export const RESERVATION_MS = RESERVATION_MINUTES * 60 * 1000;
 
-/**
- * Stripe Checkout sessions must live at least 30 minutes, so when a shopper
- * starts checkout we extend the hold to cover the whole session plus a margin.
- */
-export const CHECKOUT_SESSION_MS = 30 * 60 * 1000;
-export const CHECKOUT_HOLD_MS = CHECKOUT_SESSION_MS + 2 * 60 * 1000;
+/** Opening the checkout form gives the shopper 20 minutes to fill it in. */
+export const CHECKOUT_HOLD_MS = 20 * 60 * 1000;
+/** A hold can never last more than an hour in total. */
+export const MAX_HOLD_MS = 60 * 60 * 1000;
 
 export function reservationExpiry(now: Date = new Date(), durationMs = RESERVATION_MS): Date {
   return new Date(now.getTime() + durationMs);
@@ -33,10 +31,10 @@ export function formatCountdown(ms: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-/** Spoken form for screen readers, e.g. "12 minutes left". */
+/** Spoken form for screen readers, e.g. "Encore 12 minutes". */
 export function describeCountdown(ms: number): string {
   const minutes = Math.ceil(Math.max(0, ms) / 60_000);
-  if (ms <= 0) return "Your hold has expired";
-  if (minutes <= 1) return "Less than a minute left";
-  return `${minutes} minutes left`;
+  if (ms <= 0) return "Votre réservation a expiré";
+  if (minutes <= 1) return "Moins d'une minute";
+  return `Encore ${minutes} minutes`;
 }

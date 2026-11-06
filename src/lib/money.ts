@@ -1,17 +1,31 @@
-export const CURRENCY = "usd";
+/**
+ * Prices are stored as whole millimes (1 dinar = 1000 millimes) so the
+ * database never has to deal with decimals.
+ */
+export const CURRENCY = "TND";
 
-const whole = new Intl.NumberFormat("en-US", {
+const whole = new Intl.NumberFormat("fr-TN", {
   style: "currency",
-  currency: "USD",
+  currency: "TND",
+  minimumFractionDigits: 0,
   maximumFractionDigits: 0,
 });
-const exact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const exact = new Intl.NumberFormat("fr-TN", {
+  style: "currency",
+  currency: "TND",
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+});
 
-/** 4500 -> "$45", 4550 -> "$45.50" */
-export function formatPrice(cents: number): string {
-  return cents % 100 === 0 ? whole.format(cents / 100) : exact.format(cents / 100);
+/** 45000 -> "45 DT", 45500 -> "45,500 DT" */
+export function formatPrice(millimes: number): string {
+  return millimes % 1000 === 0 ? whole.format(millimes / 1000) : exact.format(millimes / 1000);
 }
 
-export function dollarsToCents(dollars: number): number {
-  return Math.round(dollars * 100);
+export function dinarsToMillimes(dinars: number): number {
+  return Math.round(dinars * 1000);
+}
+
+export function millimesToDinars(millimes: number): number {
+  return millimes / 1000;
 }

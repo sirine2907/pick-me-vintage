@@ -11,7 +11,7 @@ CREATE TYPE "Condition" AS ENUM ('MINT', 'EXCELLENT', 'VERY_GOOD', 'GOOD', 'FAIR
 CREATE TYPE "Era" AS ENUM ('SIXTIES', 'SEVENTIES', 'EIGHTIES', 'NINETIES', 'Y2K', 'MODERN');
 
 -- CreateEnum
-CREATE TYPE "OrderStatus" AS ENUM ('PENDING', 'PAID', 'SHIPPED', 'CANCELLED', 'EXPIRED', 'REFUNDED');
+CREATE TYPE "OrderStatus" AS ENUM ('PLACED', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'RETURNED');
 
 -- CreateEnum
 CREATE TYPE "SellRequestStatus" AS ENUM ('SUBMITTED', 'REVIEWING', 'ACCEPTED', 'DECLINED');
@@ -24,6 +24,7 @@ CREATE TABLE "User" (
     "emailVerified" TIMESTAMP(3),
     "image" TEXT,
     "role" "Role" NOT NULL DEFAULT 'CUSTOMER',
+    "passwordHash" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -93,7 +94,7 @@ CREATE TABLE "Product" (
     "condition" "Condition" NOT NULL,
     "conditionNotes" TEXT,
     "measurements" JSONB NOT NULL,
-    "priceCents" INTEGER NOT NULL,
+    "priceMillimes" INTEGER NOT NULL,
     "status" "ProductStatus" NOT NULL DEFAULT 'DRAFT',
     "dropId" TEXT,
     "publishedAt" TIMESTAMP(3),
@@ -162,7 +163,6 @@ CREATE TABLE "Reservation" (
     "id" TEXT NOT NULL,
     "productId" TEXT NOT NULL,
     "cartId" TEXT NOT NULL,
-    "orderId" TEXT,
     "expiresAt" TIMESTAMP(3) NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -174,17 +174,20 @@ CREATE TABLE "Order" (
     "id" TEXT NOT NULL,
     "number" TEXT NOT NULL,
     "userId" TEXT,
+    "customerName" TEXT NOT NULL,
+    "phone" TEXT NOT NULL,
     "email" TEXT,
-    "status" "OrderStatus" NOT NULL DEFAULT 'PENDING',
-    "currency" TEXT NOT NULL DEFAULT 'usd',
-    "subtotalCents" INTEGER NOT NULL,
-    "shippingCents" INTEGER NOT NULL,
-    "totalCents" INTEGER NOT NULL,
-    "paymentProvider" TEXT NOT NULL,
-    "checkoutSessionId" TEXT,
-    "paymentIntentId" TEXT,
-    "shippingAddress" JSONB,
-    "paidAt" TIMESTAMP(3),
+    "status" "OrderStatus" NOT NULL DEFAULT 'PLACED',
+    "subtotalMillimes" INTEGER NOT NULL,
+    "shippingMillimes" INTEGER NOT NULL,
+    "totalMillimes" INTEGER NOT NULL,
+    "shippingAddress" JSONB NOT NULL,
+    "note" TEXT,
+    "adminNote" TEXT,
+    "confirmedAt" TIMESTAMP(3),
+    "shippedAt" TIMESTAMP(3),
+    "deliveredAt" TIMESTAMP(3),
+    "cancelledAt" TIMESTAMP(3),
     "emailSentAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -198,19 +201,10 @@ CREATE TABLE "OrderItem" (
     "orderId" TEXT NOT NULL,
     "productId" TEXT NOT NULL,
     "title" TEXT NOT NULL,
-    "priceCents" INTEGER NOT NULL,
+    "priceMillimes" INTEGER NOT NULL,
     "imageKey" TEXT,
 
     CONSTRAINT "OrderItem_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "WebhookEvent" (
-    "id" TEXT NOT NULL,
-    "type" TEXT NOT NULL,
-    "processedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "WebhookEvent_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -218,13 +212,12 @@ CREATE TABLE "Address" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
+    "phone" TEXT NOT NULL,
+    "governorate" TEXT NOT NULL,
+    "city" TEXT NOT NULL,
     "line1" TEXT NOT NULL,
     "line2" TEXT,
-    "city" TEXT NOT NULL,
-    "region" TEXT,
-    "postalCode" TEXT NOT NULL,
-    "country" TEXT NOT NULL,
-    "phone" TEXT,
+    "postalCode" TEXT,
     "isDefault" BOOLEAN NOT NULL DEFAULT false,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -277,7 +270,9 @@ CREATE TABLE "NewsletterSubscriber" (
 -- CreateTable
 CREATE TABLE "SellRequest" (
     "id" TEXT NOT NULL,
-    "userId" TEXT NOT NULL,
+    "userId" TEXT,
+    "contactName" TEXT NOT NULL,
+    "phone" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "brand" TEXT NOT NULL,
     "category" TEXT NOT NULL,
@@ -285,9 +280,9 @@ CREATE TABLE "SellRequest" (
     "era" "Era",
     "condition" "Condition" NOT NULL,
     "description" TEXT NOT NULL,
-    "askingPriceCents" INTEGER,
+    "askingPriceMillimes" INTEGER,
     "status" "SellRequestStatus" NOT NULL DEFAULT 'SUBMITTED',
-    "offerCents" INTEGER,
+    "offerMillimes" INTEGER,
     "adminNotes" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -345,7 +340,7 @@ CREATE INDEX "Product_categoryId_idx" ON "Product"("categoryId");
 CREATE INDEX "Product_era_idx" ON "Product"("era");
 
 -- CreateIndex
-CREATE INDEX "Product_priceCents_idx" ON "Product"("priceCents");
+CREATE INDEX "Product_priceMillimes_idx" ON "Product"("priceMillimes");
 
 -- CreateIndex
 CREATE INDEX "ProductImage_productId_position_idx" ON "ProductImage"("productId", "position");
@@ -372,13 +367,13 @@ CREATE INDEX "Reservation_expiresAt_idx" ON "Reservation"("expiresAt");
 CREATE UNIQUE INDEX "Order_number_key" ON "Order"("number");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Order_checkoutSessionId_key" ON "Order"("checkoutSessionId");
-
--- CreateIndex
 CREATE INDEX "Order_userId_createdAt_idx" ON "Order"("userId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "Order_status_paidAt_idx" ON "Order"("status", "paidAt");
+CREATE INDEX "Order_status_createdAt_idx" ON "Order"("status", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "Order_phone_idx" ON "Order"("phone");
 
 -- CreateIndex
 CREATE INDEX "OrderItem_orderId_idx" ON "OrderItem"("orderId");
@@ -435,9 +430,6 @@ ALTER TABLE "Reservation" ADD CONSTRAINT "Reservation_productId_fkey" FOREIGN KE
 ALTER TABLE "Reservation" ADD CONSTRAINT "Reservation_cartId_fkey" FOREIGN KEY ("cartId") REFERENCES "Cart"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Reservation" ADD CONSTRAINT "Reservation_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "Order" ADD CONSTRAINT "Order_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -468,7 +460,7 @@ ALTER TABLE "DropReminder" ADD CONSTRAINT "DropReminder_dropId_fkey" FOREIGN KEY
 ALTER TABLE "DropReminder" ADD CONSTRAINT "DropReminder_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "SellRequest" ADD CONSTRAINT "SellRequest_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "SellRequest" ADD CONSTRAINT "SellRequest_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "SellRequestPhoto" ADD CONSTRAINT "SellRequestPhoto_sellRequestId_fkey" FOREIGN KEY ("sellRequestId") REFERENCES "SellRequest"("id") ON DELETE CASCADE ON UPDATE CASCADE;

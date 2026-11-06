@@ -1,214 +1,175 @@
 import { Prisma } from "@/generated/prisma/client";
+import type { OrderStatus } from "@/generated/prisma/enums";
 import type { Db } from "@/lib/db";
-import { CHECKOUT_HOLD_MS } from "@/features/cart/reservation-time";
+import { CHECKOUT_HOLD_MS, MAX_HOLD_MS } from "@/features/cart/reservation-time";
 import { computeCartTotals } from "@/features/cart/totals";
-import type { CompletedCheckout, ShippingAddress } from "./payments/types";
+import type { ShippingAddress } from "./types";
 
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O/1/I
 
 export function generateOrderNumber(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
-  return `SB-${Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("")}`;
+  return `PMV-${Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("")}`;
 }
 
 export class CheckoutError extends Error {}
 
 /**
- * Step 1 of checkout, in one transaction:
- *  - cancel any earlier unfinished checkout for this bag,
- *  - create a PENDING order with price snapshots,
- *  - extend every hold so it outlives the payment session.
- * The conditional `updateMany` only touches holds that are still live, so if
- * any piece's 15 minutes ran out the whole checkout is rejected.
+ * When the shopper opens the checkout form we give them more time to type
+ * their address. A hold can never be stretched past MAX_HOLD_MS after it was
+ * created, so nobody can keep a piece locked forever.
  */
-export async function beginCheckout(
-  db: Db,
-  {
-    cartId,
-    userId,
-    email,
-    shippingAddress,
-    paymentProvider,
-    now = new Date(),
-  }: {
-    cartId: string;
-    userId?: string;
-    email?: string;
-    shippingAddress?: ShippingAddress;
-    paymentProvider: string;
-    now?: Date;
-  },
-) {
-  return db.$transaction(
-    async (tx) => {
-      const holds = await tx.reservation.findMany({
-        where: { cartId, expiresAt: { gt: now } },
-        include: { product: { include: { images: { orderBy: { position: "asc" }, take: 1 } } } },
-      });
-      if (holds.length === 0) throw new CheckoutError("Your bag is empty, or your holds expired.");
-
-      const previousOrderIds = [
-        ...new Set(holds.map((h) => h.orderId).filter(Boolean)),
-      ] as string[];
-      if (previousOrderIds.length) {
-        await tx.order.updateMany({
-          where: { id: { in: previousOrderIds }, status: "PENDING" },
-          data: { status: "CANCELLED" },
-        });
-      }
-
-      const totals = computeCartTotals(holds.map((h) => h.product));
-      const order = await tx.order.create({
-        data: {
-          number: generateOrderNumber(),
-          userId,
-          email,
-          paymentProvider,
-          subtotalCents: totals.subtotalCents,
-          shippingCents: totals.shippingCents,
-          totalCents: totals.totalCents,
-          shippingAddress: shippingAddress ?? Prisma.JsonNull,
-          items: {
-            create: holds.map((h) => ({
-              productId: h.productId,
-              title: h.product.title,
-              priceCents: h.product.priceCents,
-              imageKey: h.product.images[0]?.key,
-            })),
-          },
-        },
-      });
-
-      const holdUntil = new Date(now.getTime() + CHECKOUT_HOLD_MS);
-      const { count } = await tx.reservation.updateMany({
-        where: { id: { in: holds.map((h) => h.id) }, cartId, expiresAt: { gt: now } },
-        data: { orderId: order.id, expiresAt: holdUntil },
-      });
-      if (count !== holds.length) {
-        throw new CheckoutError("One of your holds just expired. Please review your bag.");
-      }
-
-      return {
-        order,
-        totals,
-        items: holds.map((h) => ({
-          productId: h.productId,
-          title: h.product.title,
-          priceCents: h.product.priceCents,
-          imageKey: h.product.images[0]?.key,
-        })),
-      };
+export async function extendHoldsForCheckout(db: Db, cartId: string, now = new Date()) {
+  const { count } = await db.reservation.updateMany({
+    where: {
+      cartId,
+      expiresAt: { gt: now },
+      createdAt: { gt: new Date(now.getTime() - MAX_HOLD_MS + CHECKOUT_HOLD_MS) },
     },
-    { isolationLevel: "Serializable" },
-  );
+    data: { expiresAt: new Date(now.getTime() + CHECKOUT_HOLD_MS) },
+  });
+  return count;
 }
 
-export async function attachCheckoutSession(db: Db, orderId: string, sessionId: string) {
-  await db.order.update({ where: { id: orderId }, data: { checkoutSessionId: sessionId } });
-}
-
-/** Undo step 1 when the payment provider could not create a session. */
-export async function abandonCheckout(db: Db, orderId: string) {
-  await db.$transaction([
-    db.order.update({ where: { id: orderId }, data: { status: "CANCELLED" } }),
-    db.reservation.updateMany({
-      where: { orderId },
-      // Give the shopper a few minutes to retry before the pieces go back.
-      data: { orderId: null, expiresAt: new Date(Date.now() + 5 * 60 * 1000) },
-    }),
-  ]);
-}
-
-export type FulfillResult =
-  | { status: "fulfilled"; orderId: string }
-  | { status: "already_fulfilled"; orderId: string }
-  | { status: "conflict"; orderId: string; paymentIntentId: string | null }
-  | { status: "not_found" };
+export type PlaceOrderInput = {
+  cartId: string;
+  userId?: string;
+  customerName: string;
+  phone: string;
+  email?: string | null;
+  note?: string | null;
+  address: ShippingAddress;
+  now?: Date;
+};
 
 /**
- * Step 2, called by the Stripe webhook, the success page and the mock
- * checkout. Idempotent: a second call for the same session is a no-op.
- * Each product flips AVAILABLE -> SOLD with a conditional update; if any piece
- * was somehow sold elsewhere, the whole transaction rolls back and the caller
- * refunds the payment.
+ * Cash on delivery: there is no payment step, so placing the order is one
+ * transaction:
+ *  - read the pieces this bag still holds,
+ *  - flip each one AVAILABLE -> SOLD (conditional update, so a piece can
+ *    never be sold twice),
+ *  - create the order with price snapshots,
+ *  - drop the holds, the pieces are now part of the order.
+ * If anything fails the whole thing rolls back and nothing is sold.
  */
-export async function fulfillOrder(
-  db: Db,
-  completed: CompletedCheckout,
-  now = new Date(),
-): Promise<FulfillResult> {
-  const order = await db.order.findUnique({
-    where: { checkoutSessionId: completed.sessionId },
-    include: { items: true },
-  });
-  if (!order) return { status: "not_found" };
-  if (order.status === "PAID" || order.status === "SHIPPED") {
-    return { status: "already_fulfilled", orderId: order.id };
-  }
-
+export async function placeOrder(db: Db, input: PlaceOrderInput) {
+  const now = input.now ?? new Date();
   try {
-    await db.$transaction(async (tx) => {
-      for (const item of order.items) {
-        // A late payment must not take a piece another shopper now holds.
-        const heldElsewhere = await tx.reservation.findFirst({
-          where: {
-            productId: item.productId,
-            expiresAt: { gt: now },
-            OR: [{ orderId: null }, { orderId: { not: order.id } }],
+    return await db.$transaction(
+      async (tx) => {
+        const holds = await tx.reservation.findMany({
+          where: { cartId: input.cartId, expiresAt: { gt: now } },
+          orderBy: { createdAt: "asc" },
+          include: {
+            product: { include: { images: { orderBy: { position: "asc" }, take: 1 } } },
           },
         });
-        if (heldElsewhere)
-          throw new CheckoutError(`Product ${item.productId} is held by another cart`);
-        const { count } = await tx.product.updateMany({
-          where: { id: item.productId, status: "AVAILABLE" },
-          data: { status: "SOLD", soldAt: now },
+        if (holds.length === 0) {
+          throw new CheckoutError(
+            "Votre panier est vide, ou le temps de réservation est écoulé. Ajoutez à nouveau vos pièces.",
+          );
+        }
+
+        for (const hold of holds) {
+          const { count } = await tx.product.updateMany({
+            where: { id: hold.productId, status: "AVAILABLE" },
+            data: { status: "SOLD", soldAt: now },
+          });
+          if (count !== 1) {
+            throw new CheckoutError(`« ${hold.product.title} » n'est plus disponible.`);
+          }
+        }
+
+        const totals = computeCartTotals(holds.map((h) => h.product));
+        const order = await tx.order.create({
+          data: {
+            number: generateOrderNumber(),
+            userId: input.userId,
+            customerName: input.customerName,
+            phone: input.phone,
+            email: input.email || null,
+            note: input.note || null,
+            subtotalMillimes: totals.subtotalMillimes,
+            shippingMillimes: totals.shippingMillimes,
+            totalMillimes: totals.totalMillimes,
+            shippingAddress: input.address,
+            createdAt: now,
+            items: {
+              create: holds.map((h) => ({
+                productId: h.productId,
+                title: h.product.title,
+                priceMillimes: h.product.priceMillimes,
+                imageKey: h.product.images[0]?.key,
+              })),
+            },
+          },
         });
-        if (count !== 1)
-          throw new CheckoutError(`Product ${item.productId} is no longer available`);
-      }
-      await tx.reservation.deleteMany({ where: { orderId: order.id } });
-      // Status guard makes concurrent webhook + success-page calls safe.
-      const { count } = await tx.order.updateMany({
-        where: { id: order.id, status: { in: ["PENDING", "EXPIRED", "CANCELLED"] } },
-        data: {
-          status: "PAID",
-          paidAt: now,
-          paymentIntentId: completed.paymentIntentId,
-          email: order.email ?? completed.email,
-          ...(order.shippingAddress === null && completed.shippingAddress
-            ? { shippingAddress: completed.shippingAddress }
-            : {}),
-        },
-      });
-      if (count !== 1) throw new AlreadyFulfilled();
-    });
+
+        await tx.reservation.deleteMany({ where: { id: { in: holds.map((h) => h.id) } } });
+        return order;
+      },
+      { isolationLevel: "Serializable" },
+    );
   } catch (error) {
-    if (error instanceof AlreadyFulfilled)
-      return { status: "already_fulfilled", orderId: order.id };
-    if (error instanceof CheckoutError) {
-      await db.$transaction([
-        db.order.update({
-          where: { id: order.id },
-          data: { status: "REFUNDED", paymentIntentId: completed.paymentIntentId },
-        }),
-        db.reservation.deleteMany({ where: { orderId: order.id } }),
-      ]);
-      return { status: "conflict", orderId: order.id, paymentIntentId: completed.paymentIntentId };
+    // Two requests touched the same rows at once; Postgres asks us to retry.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+      throw new CheckoutError("Un petit souci est survenu, merci de réessayer.");
     }
     throw error;
   }
-  return { status: "fulfilled", orderId: order.id };
 }
 
-class AlreadyFulfilled extends Error {}
+/** What the shop can do next with an order, in the order it usually happens. */
+export const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
+  PLACED: ["CONFIRMED", "CANCELLED"],
+  CONFIRMED: ["SHIPPED", "CANCELLED"],
+  SHIPPED: ["DELIVERED", "RETURNED"],
+  DELIVERED: ["RETURNED"],
+  CANCELLED: [],
+  RETURNED: [],
+};
 
-/** The payment session timed out: release the pieces back to the rail. */
-export async function expireCheckout(db: Db, sessionId: string) {
-  const order = await db.order.findUnique({ where: { checkoutSessionId: sessionId } });
-  if (!order || order.status !== "PENDING") return false;
-  await db.$transaction([
-    db.order.update({ where: { id: order.id }, data: { status: "EXPIRED" } }),
-    db.reservation.deleteMany({ where: { orderId: order.id } }),
-  ]);
-  return true;
+const TIMESTAMP: Partial<
+  Record<OrderStatus, "confirmedAt" | "shippedAt" | "deliveredAt" | "cancelledAt">
+> = {
+  CONFIRMED: "confirmedAt",
+  SHIPPED: "shippedAt",
+  DELIVERED: "deliveredAt",
+  CANCELLED: "cancelledAt",
+  RETURNED: "cancelledAt",
+};
+
+/**
+ * Moves an order to its next status. Cancelled or returned orders put their
+ * pieces back on sale. The status in the WHERE clause makes double clicks
+ * harmless: the second update simply matches nothing.
+ */
+export async function updateOrderStatus(
+  db: Db,
+  { orderId, to, now = new Date() }: { orderId: string; to: OrderStatus; now?: Date },
+): Promise<boolean> {
+  return db.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
+    if (!order || !NEXT_STATUSES[order.status].includes(to)) return false;
+
+    const field = TIMESTAMP[to];
+    const { count } = await tx.order.updateMany({
+      where: { id: orderId, status: order.status },
+      data: { status: to, ...(field ? { [field]: now } : {}) },
+    });
+    if (count !== 1) return false;
+
+    if (to === "CANCELLED" || to === "RETURNED") {
+      await tx.product.updateMany({
+        where: { id: { in: order.items.map((i) => i.productId) }, status: "SOLD" },
+        data: { status: "AVAILABLE", soldAt: null },
+      });
+    }
+    return true;
+  });
 }
+
+/** Orders that count as money: delivered (cash collected). */
+export const COLLECTED_STATUSES = ["DELIVERED"] as const satisfies OrderStatus[];
+/** Orders still on their way to becoming money. */
+export const OPEN_STATUSES = ["PLACED", "CONFIRMED", "SHIPPED"] as const satisfies OrderStatus[];

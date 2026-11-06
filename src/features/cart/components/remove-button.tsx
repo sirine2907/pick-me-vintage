@@ -13,7 +13,7 @@ export function RemoveFromBagButton({ productId, title }: { productId: string; t
       type="button"
       disabled={pending}
       className="link-hand text-sm text-muted-foreground disabled:opacity-50"
-      aria-label={`Remove ${title} from your bag`}
+      aria-label={`Retirer ${title} du panier`}
       onClick={() =>
         startTransition(async () => {
           const result = await removeFromCart(productId);
@@ -23,7 +23,7 @@ export function RemoveFromBagButton({ productId, title }: { productId: string; t
         })
       }
     >
-      {pending ? "Removing…" : "Remove"}
+      {pending ? "Retrait…" : "Retirer"}
     </button>
   );
 }
