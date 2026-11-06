@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requestMagicLink, signInWithGoogle } from "./actions";
 
-const schema = z.object({ email: z.email("Please enter a valid email address.") });
+const schema = z.object({ email: z.email("Adresse email invalide.") });
 
 function GoogleIcon() {
   return (
@@ -69,12 +69,12 @@ export function SignInForm({
         )}
       >
         <div className="space-y-1.5">
-          <Label htmlFor="signin-email">Email address</Label>
+          <Label htmlFor="signin-email">Adresse email</Label>
           <Input
             id="signin-email"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder="vous@exemple.com"
             className="h-12 rounded-full bg-background px-5"
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={errors.email ? "signin-email-error" : undefined}
@@ -88,18 +88,18 @@ export function SignInForm({
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={pending}>
           <MailIcon data-icon="inline-start" />
-          {pending ? "Sending your link…" : "Email me a sign-in link"}
+          {pending ? "Envoi du lien…" : "Recevoir un lien de connexion"}
         </Button>
       </form>
 
       {googleEnabled && (
         <>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+            <span className="h-px flex-1 bg-border" /> ou <span className="h-px flex-1 bg-border" />
           </div>
           <form action={() => signInWithGoogle(callbackUrl)}>
             <Button type="submit" size="lg" variant="outline" className="w-full">
-              <GoogleIcon /> Continue with Google
+              <GoogleIcon /> Continuer avec Google
             </Button>
           </form>
         </>

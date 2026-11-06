@@ -3,6 +3,7 @@
 import {
   ClipboardListIcon,
   HandCoinsIcon,
+  KeyRoundIcon,
   LayoutDashboardIcon,
   type LucideIcon,
   ShirtIcon,
@@ -13,11 +14,12 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const links: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboardIcon },
-  { href: "/admin/products", label: "Products", icon: ShirtIcon },
+  { href: "/admin", label: "Tableau de bord", icon: LayoutDashboardIcon },
+  { href: "/admin/orders", label: "Commandes", icon: ClipboardListIcon },
+  { href: "/admin/products", label: "Pièces", icon: ShirtIcon },
   { href: "/admin/drops", label: "Drops", icon: SparklesIcon },
-  { href: "/admin/sell-requests", label: "Sell requests", icon: HandCoinsIcon },
-  { href: "/admin/orders", label: "Orders", icon: ClipboardListIcon },
+  { href: "/admin/sell-requests", label: "Propositions", icon: HandCoinsIcon },
+  { href: "/admin/settings", label: "Mot de passe", icon: KeyRoundIcon },
 ];
 
 function NavList({ pathname }: { pathname?: string }) {
