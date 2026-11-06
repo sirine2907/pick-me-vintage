@@ -12,7 +12,7 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      aria-label="Toggle dark mode"
+      aria-label="Mode sombre"
     >
       {/* Both icons render; CSS picks one, so there is no hydration flash. */}
       <SunIcon className="hidden size-5 dark:block" />

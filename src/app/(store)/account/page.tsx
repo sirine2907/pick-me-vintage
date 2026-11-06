@@ -11,9 +11,13 @@ import { signOutAction } from "@/features/auth/actions";
 import { requireUser } from "@/features/auth/session";
 import { formatPrice } from "@/lib/money";
 
-export const metadata: Metadata = { title: "Orders" };
+export const metadata: Metadata = { title: "Commandes" };
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
+const dateFormat = new Intl.DateTimeFormat("fr-TN", {
+  dateStyle: "medium",
+  timeZone: "Africa/Tunis",
+  hourCycle: "h23",
+});
 
 export default function AccountPage() {
   return (
@@ -32,20 +36,20 @@ async function Overview() {
     <div className="space-y-12">
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-4xl sm:text-5xl">Hello{firstName ? `, ${firstName}` : ""}.</h1>
-          <p className="mt-2 text-muted-foreground">Signed in as {user.email}</p>
+          <h1 className="text-4xl sm:text-5xl">Bonjour{firstName ? ` ${firstName}` : ""} !</h1>
+          <p className="mt-2 text-muted-foreground">Connecté·e avec {user.email}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {user.role === "ADMIN" && (
             <Button asChild variant="brand">
               <Link href="/admin">
-                <LayoutDashboardIcon data-icon="inline-start" /> Admin dashboard
+                <LayoutDashboardIcon data-icon="inline-start" /> Espace admin
               </Link>
             </Button>
           )}
           <form action={signOutAction}>
             <Button type="submit" variant="outline">
-              Sign out
+              Se déconnecter
             </Button>
           </form>
         </div>
@@ -53,9 +57,9 @@ async function Overview() {
 
       <dl className="grid grid-cols-3 gap-3 sm:gap-4">
         {[
-          { label: "Orders", value: orders.length, href: "/account" },
-          { label: "Saved pieces", value: wishlistCount, href: "/account/wishlist" },
-          { label: "Sell requests", value: sellRequestCount, href: "/account/sell-requests" },
+          { label: "Commandes", value: orders.length, href: "/account" },
+          { label: "Favoris", value: wishlistCount, href: "/account/wishlist" },
+          { label: "Ventes proposées", value: sellRequestCount, href: "/account/sell-requests" },
         ].map((stat) => (
           <div key={stat.label} className="rounded-2xl bg-card p-4 ring-1 ring-border sm:p-5">
             <dt className="text-xs text-muted-foreground sm:text-sm">{stat.label}</dt>
@@ -70,18 +74,18 @@ async function Overview() {
 
       <section aria-labelledby="orders-heading">
         <h2 id="orders-heading" className="mb-5 text-2xl">
-          Order history
+          Mes commandes
         </h2>
         {orders.length === 0 ? (
           <EmptyState
-            title="No orders yet"
+            title="Pas encore de commande"
             action={
               <Button asChild>
-                <Link href="/shop">Find your first piece</Link>
+                <Link href="/shop">Trouver ma première pièce</Link>
               </Button>
             }
           >
-            Your first find is out there somewhere on the rail, waiting.
+            Votre première trouvaille vous attend quelque part sur le portant.
           </EmptyState>
         ) : (
           <ul className="space-y-3">
@@ -117,11 +121,11 @@ async function Overview() {
                       </span>
                     </p>
                     <p className="mt-1 truncate text-sm text-muted-foreground">
-                      {dateFormat.format(order.paidAt ?? order.createdAt)} ·{" "}
+                      {dateFormat.format(order.createdAt)} ·{" "}
                       {order.items.map((i) => i.title).join(", ")}
                     </p>
                   </div>
-                  <p className="hidden font-medium sm:block">{formatPrice(order.totalCents)}</p>
+                  <p className="hidden font-medium sm:block">{formatPrice(order.totalMillimes)}</p>
                   <ArrowRightIcon
                     className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
                     aria-hidden="true"

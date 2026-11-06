@@ -42,7 +42,7 @@ export function ReviewForm({
     >
       <div>
         <Label htmlFor={`status-${id}`} className="mb-1.5">
-          Status
+          Statut
         </Label>
         <select
           id={`status-${id}`}
@@ -50,31 +50,31 @@ export function ReviewForm({
           defaultValue={status}
           className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm"
         >
-          <option value="SUBMITTED">Received</option>
-          <option value="REVIEWING">Reviewing</option>
-          <option value="ACCEPTED">Accept with offer</option>
-          <option value="DECLINED">Decline</option>
+          <option value="SUBMITTED">Reçue</option>
+          <option value="REVIEWING">En cours</option>
+          <option value="ACCEPTED">Accepter avec une offre</option>
+          <option value="DECLINED">Refuser</option>
         </select>
       </div>
       <div>
         <Label htmlFor={`offer-${id}`} className="mb-1.5">
-          Offer ($)
+          Offre (DT)
         </Label>
         <Input id={`offer-${id}`} name="offer" inputMode="decimal" defaultValue={offer} />
       </div>
       <div>
         <Label htmlFor={`notes-${id}`} className="mb-1.5">
-          Note to seller
+          Note
         </Label>
         <Input
           id={`notes-${id}`}
           name="adminNotes"
           defaultValue={notes}
-          placeholder="Lovely piece! We'd take it for…"
+          placeholder="Appelé·e le…, rendez-vous pour récupérer…"
         />
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save"}
+        {pending ? "Enregistrement…" : "Enregistrer"}
       </Button>
     </form>
   );

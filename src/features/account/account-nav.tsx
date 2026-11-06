@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 export const accountLinks = [
-  { href: "/account", label: "Orders" },
-  { href: "/account/wishlist", label: "Wishlist" },
-  { href: "/account/addresses", label: "Addresses" },
-  { href: "/account/sell-requests", label: "Sell requests" },
+  { href: "/account", label: "Commandes" },
+  { href: "/account/wishlist", label: "Favoris" },
+  { href: "/account/addresses", label: "Adresses" },
+  { href: "/account/sell-requests", label: "Ventes proposées" },
 ] as const;
 
 function Tabs({ active }: { active?: string }) {

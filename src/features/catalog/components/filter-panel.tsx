@@ -18,6 +18,7 @@ import { formatPrice } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
   COLORS,
+  COLOR_LABELS,
   COLOR_NAMES,
   CONDITIONS,
   CONDITION_LABELS,
@@ -108,7 +109,7 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
         }}
       >
         <Label htmlFor="shop-search" className="sr-only">
-          Search the shop
+          Rechercher dans la boutique
         </Label>
         <SearchIcon
           className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -119,14 +120,14 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search “cardigan”, “Levi’s”…"
+          placeholder="Rechercher « jean », « Levi’s »…"
           className="h-11 rounded-full bg-background pl-10"
         />
       </form>
 
       <div className="flex items-center justify-between gap-3 py-2">
         <Label htmlFor={soldId} className="text-sm font-normal">
-          Show pieces that found a home
+          Afficher les pièces déjà parties
         </Label>
         <Switch
           id={soldId}
@@ -141,7 +142,7 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
         className="border-t border-border"
       >
         <AccordionItem value="category">
-          <AccordionTrigger>Category</AccordionTrigger>
+          <AccordionTrigger>Catégorie</AccordionTrigger>
           <AccordionContent>
             {options.categories.map((c) => (
               <CheckRow
@@ -155,9 +156,9 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
         </AccordionItem>
 
         <AccordionItem value="size">
-          <AccordionTrigger>Size</AccordionTrigger>
+          <AccordionTrigger>Taille</AccordionTrigger>
           <AccordionContent>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Clothing sizes">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Tailles vêtements">
               {sizes.map((size) => (
                 <Chip
                   key={size}
@@ -168,8 +169,8 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
                 </Chip>
               ))}
             </div>
-            <p className="mt-4 mb-2 text-xs text-muted-foreground">Shoes (EU)</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Shoe sizes">
+            <p className="mt-4 mb-2 text-xs text-muted-foreground">Chaussures (EU)</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Pointures">
               {shoeSizes.map((size) => (
                 <Chip
                   key={size}
@@ -185,9 +186,9 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
         </AccordionItem>
 
         <AccordionItem value="era">
-          <AccordionTrigger>Era</AccordionTrigger>
+          <AccordionTrigger>Époque</AccordionTrigger>
           <AccordionContent>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Era">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Époque">
               {ERAS.map((era) => (
                 <Chip
                   key={era}
@@ -202,14 +203,14 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
         </AccordionItem>
 
         <AccordionItem value="price">
-          <AccordionTrigger>Price</AccordionTrigger>
+          <AccordionTrigger>Prix</AccordionTrigger>
           <AccordionContent className="px-1">
             <Slider
               min={0}
               max={options.maxPrice}
               step={5}
               value={price}
-              thumbLabels={["Minimum price", "Maximum price"]}
+              thumbLabels={["Prix minimum", "Prix maximum"]}
               onValueChange={(v) => setPrice([v[0], v[1]])}
               onValueCommit={([min, max]) =>
                 apply({
@@ -225,9 +226,9 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
               className="mt-3 flex justify-between text-sm text-muted-foreground"
               aria-live="polite"
             >
-              <span>{formatPrice(price[0] * 100)}</span>
+              <span>{formatPrice(price[0] * 1000)}</span>
               <span>
-                {formatPrice(price[1] * 100)}
+                {formatPrice(price[1] * 1000)}
                 {price[1] >= options.maxPrice ? "+" : ""}
               </span>
             </p>
@@ -235,7 +236,7 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
         </AccordionItem>
 
         <AccordionItem value="condition">
-          <AccordionTrigger>Condition</AccordionTrigger>
+          <AccordionTrigger>État</AccordionTrigger>
           <AccordionContent>
             {CONDITIONS.map((condition) => (
               <CheckRow
@@ -249,9 +250,9 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
         </AccordionItem>
 
         <AccordionItem value="color">
-          <AccordionTrigger>Colour</AccordionTrigger>
+          <AccordionTrigger>Couleur</AccordionTrigger>
           <AccordionContent>
-            <div className="flex flex-wrap gap-2.5" role="group" aria-label="Colour">
+            <div className="flex flex-wrap gap-2.5" role="group" aria-label="Couleur">
               {COLOR_NAMES.map((color) => {
                 const pressed = filters.color.includes(color);
                 return (
@@ -259,8 +260,8 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
                     key={color}
                     type="button"
                     aria-pressed={pressed}
-                    aria-label={color}
-                    title={color}
+                    aria-label={COLOR_LABELS[color]}
+                    title={COLOR_LABELS[color]}
                     onClick={() => apply(toggleFilterValue(filters, "color", color))}
                     className={cn(
                       "size-9 rounded-full border border-ink/15 ring-offset-2 ring-offset-background transition",
@@ -275,7 +276,7 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
         </AccordionItem>
 
         <AccordionItem value="brand">
-          <AccordionTrigger>Brand</AccordionTrigger>
+          <AccordionTrigger>Marque</AccordionTrigger>
           <AccordionContent className="max-h-64 overflow-y-auto">
             {options.brands.map((brand) => (
               <CheckRow
@@ -313,7 +314,7 @@ export function FilterPanel({ options }: { options: FilterOptions }) {
             });
           }}
         >
-          Clear all filters
+          Effacer tous les filtres
         </Button>
       )}
     </div>

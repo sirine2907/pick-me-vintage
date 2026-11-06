@@ -30,7 +30,7 @@ export type ProductCardData = {
   brand: string;
   size: string;
   era: CardRow["era"];
-  priceCents: number;
+  priceMillimes: number;
   status: CardRow["status"];
   categoryName: string;
   reserved: boolean;
@@ -45,7 +45,7 @@ export function toCard(row: CardRow, now = new Date()): ProductCardData {
     brand: row.brand,
     size: row.size,
     era: row.era,
-    priceCents: row.priceCents,
+    priceMillimes: row.priceMillimes,
     status: row.status,
     categoryName: row.category.name,
     reserved: Boolean(row.reservation && row.reservation.expiresAt > now),
@@ -98,12 +98,12 @@ export const getFilterOptions = cache(async () => {
   const [categories, brands, price] = await Promise.all([
     db.category.findMany({ orderBy: { sortOrder: "asc" }, select: { slug: true, name: true } }),
     db.product.groupBy({ by: ["brand"], where, orderBy: { brand: "asc" } }),
-    db.product.aggregate({ where, _max: { priceCents: true } }),
+    db.product.aggregate({ where, _max: { priceMillimes: true } }),
   ]);
   return {
     categories,
     brands: brands.map((b) => b.brand),
-    maxPrice: Math.ceil((price._max.priceCents ?? 30000) / 100 / 10) * 10,
+    maxPrice: Math.ceil((price._max.priceMillimes ?? 300000) / 1000 / 10) * 10,
   };
 });
 

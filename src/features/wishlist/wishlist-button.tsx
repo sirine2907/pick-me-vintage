@@ -32,14 +32,14 @@ export function WishlistButton({
       const result = await toggleWishlist(productId);
       if (!result.ok) {
         if (result.error === "unauthenticated") {
-          toast("Sign in to save pieces to your wishlist.");
+          toast("Connectez-vous pour enregistrer vos favoris.");
           router.push(`/signin?callbackUrl=${encodeURIComponent(pathname)}`);
         } else {
           toast.error(result.error);
         }
         return;
       }
-      toast(result.data?.wishlisted ? "Saved to your wishlist" : "Removed from your wishlist");
+      toast(result.data?.wishlisted ? "Ajoutée aux favoris" : "Retirée des favoris");
       router.refresh();
     });
 
@@ -51,7 +51,7 @@ export function WishlistButton({
       whileTap={{ scale: 0.85 }}
       aria-pressed={wishlisted}
       aria-label={
-        wishlisted ? `Remove ${productTitle} from wishlist` : `Save ${productTitle} to wishlist`
+        wishlisted ? `Retirer ${productTitle} des favoris` : `Ajouter ${productTitle} aux favoris`
       }
       className={cn(
         "grid place-items-center rounded-full bg-paper/85 text-ink shadow-sm backdrop-blur transition-colors hover:bg-paper",

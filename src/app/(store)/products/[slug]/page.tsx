@@ -13,7 +13,8 @@ import { ConditionRating } from "@/features/catalog/components/condition-rating"
 import { MeasurementsTable } from "@/features/catalog/components/measurements-table";
 import { ProductGallery } from "@/features/catalog/components/product-gallery";
 import { ProductGrid, ProductGridSkeleton } from "@/features/catalog/components/product-grid";
-import { CONDITION_DESCRIPTIONS, ERA_LABELS } from "@/features/catalog/constants";
+import { CONDITION_DESCRIPTIONS, ERA_LABELS, colorLabel } from "@/features/catalog/constants";
+import { FREE_SHIPPING_THRESHOLD_MILLIMES, SHIPPING_FLAT_MILLIMES } from "@/features/cart/totals";
 import {
   type ProductDetail,
   getProductBySlug,
@@ -22,6 +23,7 @@ import {
 } from "@/features/catalog/queries";
 import { BreadcrumbJsonLd, ProductJsonLd } from "@/features/seo/json-ld";
 import { WishlistButton } from "@/features/wishlist/wishlist-button";
+import { emailEnabled } from "@/lib/email/enabled";
 import { formatPrice } from "@/lib/money";
 
 export async function generateMetadata({
@@ -29,7 +31,7 @@ export async function generateMetadata({
 }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
-  if (!product) return { title: "Piece not found" };
+  if (!product) return { title: "Pièce introuvable" };
   const description =
     `${product.brand} · ${ERA_LABELS[product.era]} · size ${product.size}. ${product.description}`.slice(
       0,
@@ -73,16 +75,16 @@ async function ProductContent({ slug }: { slug: string }) {
       <ProductJsonLd product={product} />
       <BreadcrumbJsonLd
         items={[
-          { name: "Shop", path: "/shop" },
+          { name: "Boutique", path: "/shop" },
           { name: product.category.name, path: `/shop?category=${product.category.slug}` },
           { name: product.title, path: `/products/${product.slug}` },
         ]}
       />
-      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
+      <nav aria-label="Fil d’Ariane" className="mb-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
             <Link href="/shop" className="link-hand">
-              Shop
+              Boutique
             </Link>
           </li>
           <li aria-hidden="true">/</li>
@@ -107,10 +109,10 @@ async function ProductContent({ slug }: { slug: string }) {
           </p>
           <h1 className="mt-3 text-4xl leading-tight sm:text-5xl">{product.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <p className="text-2xl font-medium">{formatPrice(product.priceCents)}</p>
+            <p className="text-2xl font-medium">{formatPrice(product.priceMillimes)}</p>
             {!sold && (
               <span className="rounded-full border border-terracotta-deep px-3 py-1 text-xs font-medium text-terracotta-deep">
-                Only 1 available
+                Pièce unique
               </span>
             )}
             {heldByMe && hold && <ReservationTimer expiresAt={hold.expiresAt.toISOString()} />}
@@ -118,7 +120,7 @@ async function ProductContent({ slug }: { slug: string }) {
 
           <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border py-5 text-sm">
             <div>
-              <dt className="text-muted-foreground">Size</dt>
+              <dt className="text-muted-foreground">Taille</dt>
               <dd className="mt-0.5 font-medium">
                 {/^\d+$/.test(product.size) ? `EU ${product.size}` : product.size}
                 {product.sizeNote && (
@@ -129,18 +131,18 @@ async function ProductContent({ slug }: { slug: string }) {
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Condition</dt>
+              <dt className="text-muted-foreground">État</dt>
               <dd className="mt-1 font-medium">
                 <ConditionRating condition={product.condition} />
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Fabric</dt>
+              <dt className="text-muted-foreground">Matière</dt>
               <dd className="mt-0.5">{product.fabric}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Colour</dt>
-              <dd className="mt-0.5 capitalize">{product.color}</dd>
+              <dt className="text-muted-foreground">Couleur</dt>
+              <dd className="mt-0.5">{colorLabel(product.color)}</dd>
             </div>
           </dl>
 
@@ -154,12 +156,14 @@ async function ProductContent({ slug }: { slug: string }) {
                 userEmail={user?.email ?? undefined}
               />
             </div>
-            <WishlistButton
-              productId={product.id}
-              productTitle={product.title}
-              initialWishlisted={wishlist.has(product.id)}
-              size="lg"
-            />
+            {emailEnabled() && (
+              <WishlistButton
+                productId={product.id}
+                productTitle={product.title}
+                initialWishlisted={wishlist.has(product.id)}
+                size="lg"
+              />
+            )}
           </div>
 
           <p className="mt-8 leading-relaxed text-foreground/85">{product.description}</p>
@@ -169,14 +173,14 @@ async function ProductContent({ slug }: { slug: string }) {
               id="condition-heading"
               className="flex items-center gap-2 font-sans text-sm font-semibold"
             >
-              <SparklesIcon className="size-4" aria-hidden="true" /> Condition notes
+              <SparklesIcon className="size-4" aria-hidden="true" /> État en détail
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               {CONDITION_DESCRIPTIONS[product.condition]}
             </p>
             <p className="mt-2 text-sm">
               {product.conditionNotes ??
-                "No flaws to report. It's been gently cleaned and is ready to wear."}
+                "Aucun défaut à signaler. Lavée en douceur, prête à porter."}
             </p>
           </section>
 
@@ -185,24 +189,27 @@ async function ProductContent({ slug }: { slug: string }) {
               id="measurements-heading"
               className="mb-3 flex items-center gap-2 font-sans text-sm font-semibold"
             >
-              <RulerIcon className="size-4" aria-hidden="true" /> Measurements
+              <RulerIcon className="size-4" aria-hidden="true" /> Mesures
             </h2>
             <MeasurementsTable measurements={product.measurements} />
             <p className="mt-2 text-xs text-muted-foreground">
-              Measured flat, seam to seam. Compare with a piece you already love.
+              Mesurée à plat, d&apos;une couture à l&apos;autre. Comparez avec une pièce que vous
+              aimez déjà.
             </p>
           </section>
 
           <p className="mt-8 flex items-start gap-2 text-sm text-muted-foreground">
             <PackageIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            Ships in 2–3 days, wrapped in tissue. Free shipping on orders over $150.
+            Livraison partout en Tunisie en 2 à 4 jours, {formatPrice(SHIPPING_FLAT_MILLIMES)}{" "}
+            (offerte dès {formatPrice(FREE_SHIPPING_THRESHOLD_MILLIMES)}). Paiement en espèces à la
+            livraison.
           </p>
         </div>
       </div>
 
       <section className="mt-24" aria-labelledby="similar-heading">
         <h2 id="similar-heading" className="mb-8 text-3xl">
-          You might also love
+          Vous aimerez aussi
         </h2>
         <Suspense fallback={<ProductGridSkeleton count={4} className="lg:grid-cols-4" />}>
           <SimilarPieces product={product} wishlist={wishlist} />
@@ -228,22 +235,31 @@ function Availability({
   if (sold) {
     return (
       <div className="rounded-2xl border border-border p-4" data-testid="sold-panel">
-        <p className="font-heading text-lg">This one found a home.</p>
-        <p className="mt-1 mb-3 text-sm text-muted-foreground">
-          Want first dibs on something similar? We&apos;ll email you when a{" "}
-          {product.category.name.toLowerCase()} piece in size {product.size} or from the{" "}
-          {ERA_LABELS[product.era]} lands.
-        </p>
-        <StockAlertForm productId={product.id} defaultEmail={userEmail} />
+        <p className="font-heading text-lg">Celle-ci a trouvé preneur.</p>
+        {emailEnabled() ? (
+          <>
+            <p className="mt-1 mb-3 text-sm text-muted-foreground">
+              Envie d&apos;être prévenu·e en premier ? On vous écrit dès qu&apos;une pièce{" "}
+              {product.category.name.toLowerCase()} en taille {product.size} ou des{" "}
+              {ERA_LABELS[product.era].toLowerCase()} arrive.
+            </p>
+            <StockAlertForm productId={product.id} defaultEmail={userEmail} />
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Jetez un œil aux pièces similaires juste en dessous.
+          </p>
+        )}
       </div>
     );
   }
   if (heldByOther) {
     return (
       <div className="rounded-2xl border border-dashed border-border p-4 text-sm" role="status">
-        <p className="font-medium">Someone has this in their bag right now.</p>
+        <p className="font-medium">Quelqu&apos;un l&apos;a dans son panier en ce moment.</p>
         <p className="mt-1 text-muted-foreground">
-          Holds last 15 minutes. If they don&apos;t check out, it&apos;ll be back on the rail.
+          La réservation dure 15 minutes. Si la commande n&apos;est pas passée, elle revient en
+          vente.
         </p>
       </div>
     );
@@ -262,7 +278,7 @@ async function SimilarPieces({
   if (similar.length === 0) {
     return (
       <p className="text-muted-foreground">
-        Nothing similar on the rail right now. Check back after the next drop.
+        Rien de similaire pour l&apos;instant. Revenez après le prochain drop.
       </p>
     );
   }

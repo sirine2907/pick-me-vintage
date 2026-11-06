@@ -28,37 +28,37 @@ export async function Hero() {
                 {drop.subtitle}
               </>
             ) : (
-              "New pieces every week"
+              "Nouvelles pièces chaque semaine"
             )}
           </p>
           <h1 className="mt-4 text-[2.75rem] leading-[1.02] font-light sm:text-6xl lg:text-7xl">
             {drop ? (
               <>
-                {drop.title.replace(/ Drop$/, "")}
+                {drop.title}
                 <em className="block font-normal text-terracotta-deep italic">
-                  {drop.title.endsWith("Drop") ? "drop." : "is coming."}
+                  {live ? "c'est maintenant." : "arrive bientôt."}
                 </em>
               </>
             ) : (
               <>
-                Pre-loved,
-                <em className="block text-terracotta-deep">re-loved.</em>
+                Déjà aimé,
+                <em className="block text-terracotta-deep">encore aimé.</em>
               </>
             )}
           </h1>
           <p className="mt-6 max-w-md text-base text-muted-foreground sm:text-lg">
             {drop?.description ??
-              "Hand-picked vintage, measured and honestly graded. Every piece is the only one."}
+              "Du vintage choisi à la main, mesuré et décrit honnêtement. Chaque pièce est unique. Paiement à la livraison partout en Tunisie."}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg">
               <Link href="/shop">
-                {live ? "Shop the drop" : "Shop new arrivals"}
+                {live ? "Voir le drop" : "Voir les nouveautés"}
                 <ArrowRightIcon data-icon="inline-end" />
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link href="/drops">Drops calendar</Link>
+              <Link href="/drops">Calendrier des drops</Link>
             </Button>
           </div>
         </div>
@@ -93,7 +93,7 @@ export async function Hero() {
               <path id="circle" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0" />
             </defs>
             <text className="fill-current font-sans text-[11.5px] tracking-[0.28em] uppercase">
-              <textPath href="#circle">one of a kind · one of a kind ·</textPath>
+              <textPath href="#circle">pièce unique · pièce unique ·</textPath>
             </text>
           </svg>
         </div>

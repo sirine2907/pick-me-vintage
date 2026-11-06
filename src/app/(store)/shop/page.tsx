@@ -22,9 +22,9 @@ import {
 } from "@/features/catalog/queries";
 
 export const metadata: Metadata = {
-  title: "Shop vintage",
+  title: "Boutique vintage",
   description:
-    "Browse one-of-a-kind vintage: filter by size, era, condition, colour and price. Every piece measured and honestly graded.",
+    "Toutes nos pièces vintage uniques : filtrez par taille, époque, état, couleur et prix. Chaque pièce est mesurée et décrite honnêtement.",
   alternates: { canonical: "/shop" },
 };
 
@@ -32,10 +32,10 @@ export default function ShopPage(props: PageProps<"/shop">) {
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
       <header className="mb-8 max-w-2xl">
-        <p className="eyebrow">The rail</p>
-        <h1 className="mt-2 text-4xl sm:text-5xl">Shop every piece</h1>
+        <p className="eyebrow">Le portant</p>
+        <h1 className="mt-2 text-4xl sm:text-5xl">Toutes les pièces</h1>
         <p className="mt-3 text-muted-foreground">
-          Each piece is the only one. Filter by your measurements, your era, your mood.
+          Chaque pièce est unique. Filtrez par taille, par époque, selon votre humeur.
         </p>
       </header>
       <Suspense fallback={<ShopSkeleton />}>
@@ -71,7 +71,7 @@ async function ShopResults({ searchParams }: Pick<PageProps<"/shop">, "searchPar
             <FilterPanel options={options} />
           </div>
         </aside>
-        <section aria-label="Results">
+        <section aria-label="Résultats">
           <ShopToolbar total={results.total} options={options} editTitle={edit?.title} />
           <PendingResults>
             {results.products.length > 0 ? (
@@ -81,15 +81,15 @@ async function ShopResults({ searchParams }: Pick<PageProps<"/shop">, "searchPar
               </>
             ) : (
               <EmptyState
-                title="Nothing on the rail… yet"
+                title="Rien sur le portant… pour l'instant"
                 action={
                   <Button asChild variant="outline">
-                    <Link href="/shop">Clear filters</Link>
+                    <Link href="/shop">Effacer les filtres</Link>
                   </Button>
                 }
               >
-                No pieces match those filters right now. New finds land every week, so try loosening
-                a filter or set a reminder for the next drop.
+                Aucune pièce ne correspond à ces filtres. Il y a des nouveautés chaque semaine :
+                élargissez un filtre ou revenez au prochain drop.
               </EmptyState>
             )}
           </PendingResults>

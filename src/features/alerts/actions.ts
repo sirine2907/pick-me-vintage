@@ -16,7 +16,7 @@ export async function createStockAlert(input: unknown): Promise<ActionResult> {
   try {
     await enforceRateLimit("form");
   } catch (error) {
-    if (error instanceof RateLimitError) return fail("Too many attempts. Try again shortly.");
+    if (error instanceof RateLimitError) return fail("Trop d'essais. Réessayez dans un instant.");
     throw error;
   }
 
@@ -24,7 +24,7 @@ export async function createStockAlert(input: unknown): Promise<ActionResult> {
     where: { id: parsed.data.productId },
     select: { id: true },
   });
-  if (!product) return fail("We couldn't find that piece.");
+  if (!product) return fail("Pièce introuvable.");
 
   const user = await getCurrentUser();
   await db.stockAlert.upsert({
@@ -32,7 +32,7 @@ export async function createStockAlert(input: unknown): Promise<ActionResult> {
     create: { ...parsed.data, userId: user?.id },
     update: {},
   });
-  return { ok: true, message: "Done. We'll email you when something similar lands." };
+  return { ok: true, message: "C'est noté. On vous écrit dès qu'une pièce similaire arrive." };
 }
 
 const reminderSchema = z.object({ dropId: idSchema, email: emailSchema });
@@ -44,7 +44,7 @@ export async function createDropReminder(input: unknown): Promise<ActionResult> 
   try {
     await enforceRateLimit("form");
   } catch (error) {
-    if (error instanceof RateLimitError) return fail("Too many attempts. Try again shortly.");
+    if (error instanceof RateLimitError) return fail("Trop d'essais. Réessayez dans un instant.");
     throw error;
   }
 
@@ -52,8 +52,8 @@ export async function createDropReminder(input: unknown): Promise<ActionResult> 
     where: { id: parsed.data.dropId },
     select: { startsAt: true },
   });
-  if (!drop) return fail("We couldn't find that drop.");
-  if (drop.startsAt <= new Date()) return fail("This drop is already live. Go shop it!");
+  if (!drop) return fail("Drop introuvable.");
+  if (drop.startsAt <= new Date()) return fail("Ce drop est déjà ouvert, foncez !");
 
   const user = await getCurrentUser();
   await db.dropReminder.upsert({
@@ -61,5 +61,5 @@ export async function createDropReminder(input: unknown): Promise<ActionResult> 
     create: { ...parsed.data, userId: user?.id },
     update: {},
   });
-  return { ok: true, message: "Reminder set. We'll email you an hour before it opens." };
+  return { ok: true, message: "Rappel enregistré. On vous écrit une heure avant l'ouverture." };
 }

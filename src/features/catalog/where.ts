@@ -30,9 +30,9 @@ export function buildProductWhere(filters: ShopFilters, now: Date): Prisma.Produ
   if (filters.edit) and.push({ edits: { some: { slug: filters.edit } } });
   if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
     and.push({
-      priceCents: {
-        ...(filters.minPrice !== undefined && { gte: filters.minPrice * 100 }),
-        ...(filters.maxPrice !== undefined && { lte: filters.maxPrice * 100 }),
+      priceMillimes: {
+        ...(filters.minPrice !== undefined && { gte: filters.minPrice * 1000 }),
+        ...(filters.maxPrice !== undefined && { lte: filters.maxPrice * 1000 }),
       },
     });
   }
@@ -56,9 +56,9 @@ export function buildProductOrderBy(
 ): Prisma.ProductOrderByWithRelationInput[] {
   switch (sort) {
     case "price-asc":
-      return [{ priceCents: "asc" }, { id: "asc" }];
+      return [{ priceMillimes: "asc" }, { id: "asc" }];
     case "price-desc":
-      return [{ priceCents: "desc" }, { id: "asc" }];
+      return [{ priceMillimes: "desc" }, { id: "asc" }];
     default:
       // Sold pieces sink to the end so the grid leads with what you can buy.
       return [{ status: "asc" }, { publishedAt: "desc" }, { id: "asc" }];

@@ -21,7 +21,7 @@ export type StoredImage = {
 export async function processAndStoreImage(file: File, prefix: string): Promise<StoredImage> {
   if (!ACCEPTED.has(file.type))
     throw new UploadError(`${file.name}: use a JPEG, PNG, WebP or AVIF photo.`);
-  if (file.size > MAX_UPLOAD_BYTES) throw new UploadError(`${file.name} is over 8 MB.`);
+  if (file.size > MAX_UPLOAD_BYTES) throw new UploadError(`${file.name} dépasse 8 Mo.`);
 
   const input = Buffer.from(await file.arrayBuffer());
   let image: Sharp;
@@ -32,7 +32,7 @@ export async function processAndStoreImage(file: File, prefix: string): Promise<
       throw new Error("unsupported");
     }
   } catch {
-    throw new UploadError(`${file.name} doesn't look like a valid image.`);
+    throw new UploadError(`${file.name} n'a pas l'air d'être une image valide.`);
   }
 
   // sharp drops EXIF/GPS metadata by default when re-encoding.

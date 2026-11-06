@@ -25,18 +25,19 @@ export function DeleteProductButton({ id, title }: { id: string; title: string }
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="destructive" disabled={pending}>
-          <Trash2Icon data-icon="inline-start" /> Delete
+          <Trash2Icon data-icon="inline-start" /> Supprimer
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
+          <AlertDialogTitle>Supprimer « {title} » ?</AlertDialogTitle>
           <AlertDialogDescription>
-            Pieces that have been ordered are archived instead, so order history stays intact.
+            Si la pièce a déjà été commandée, elle est archivée à la place pour garder
+            l&apos;historique.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogCancel>Garder</AlertDialogCancel>
           <AlertDialogAction
             onClick={() =>
               startTransition(async () => {
@@ -48,7 +49,7 @@ export function DeleteProductButton({ id, title }: { id: string; title: string }
               })
             }
           >
-            Delete
+            Supprimer
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

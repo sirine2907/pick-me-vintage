@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BloomMark } from "@/components/brand/logo";
+import { BrandMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
 /** On-brand empty state: a little bloom, a gentle headline, an optional action. */
@@ -21,7 +21,7 @@ export function EmptyState({
         className,
       )}
     >
-      <BloomMark className="size-10 text-terracotta-deep motion-safe:animate-[spin_18s_linear_infinite]" />
+      <BrandMark className="size-10 text-terracotta-deep motion-safe:animate-[spin_18s_linear_infinite]" />
       <h2 className="mt-5 text-2xl sm:text-3xl">{title}</h2>
       {children && <div className="mt-2 max-w-md text-sm text-muted-foreground">{children}</div>}
       {action && <div className="mt-6">{action}</div>}

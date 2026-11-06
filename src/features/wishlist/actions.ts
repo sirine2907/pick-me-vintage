@@ -13,7 +13,7 @@ export async function toggleWishlist(
   if (!user) return { ok: false, error: "unauthenticated" };
 
   const parsed = idSchema.safeParse(productId);
-  if (!parsed.success) return fail("Unknown product.");
+  if (!parsed.success) return fail("Pièce inconnue.");
 
   const key = { userId_productId: { userId: user.id, productId: parsed.data } };
   const existing = await db.wishlistItem.findUnique({ where: key });
@@ -24,7 +24,7 @@ export async function toggleWishlist(
       where: { id: parsed.data },
       select: { id: true },
     });
-    if (!product) return fail("Unknown product.");
+    if (!product) return fail("Pièce inconnue.");
     await db.wishlistItem.create({ data: { userId: user.id, productId: parsed.data } });
   }
   revalidatePath("/account/wishlist");

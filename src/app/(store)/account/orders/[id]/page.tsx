@@ -6,12 +6,16 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ORDER_STATUS_LABELS, getOrderForUser } from "@/features/account/queries";
 import { requireUser } from "@/features/auth/session";
-import type { ShippingAddress } from "@/features/checkout/payments/types";
+import { type ShippingAddress, formatAddress } from "@/features/checkout/types";
 import { formatPrice } from "@/lib/money";
 
-export const metadata: Metadata = { title: "Order details" };
+export const metadata: Metadata = { title: "Détail de la commande" };
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long" });
+const dateFormat = new Intl.DateTimeFormat("fr-TN", {
+  dateStyle: "long",
+  timeZone: "Africa/Tunis",
+  hourCycle: "h23",
+});
 
 export default function OrderPage({ params }: PageProps<"/account/orders/[id]">) {
   return (
@@ -27,16 +31,16 @@ async function OrderDetail({ id }: { id: string }) {
   const user = await requireUser(`/account/orders/${id}`);
   const order = await getOrderForUser(user.id, id);
   if (!order) notFound();
-  const address = order.shippingAddress as ShippingAddress | null;
+  const address = order.shippingAddress as ShippingAddress;
 
   return (
     <article className="max-w-3xl">
       <Link href="/account" className="link-hand text-sm text-muted-foreground">
-        ← All orders
+        ← Toutes mes commandes
       </Link>
-      <h1 className="mt-4 text-4xl">Order {order.number}</h1>
+      <h1 className="mt-4 text-4xl">Commande {order.number}</h1>
       <p className="mt-2 text-muted-foreground">
-        {ORDER_STATUS_LABELS[order.status]} · {dateFormat.format(order.paidAt ?? order.createdAt)}
+        {ORDER_STATUS_LABELS[order.status]} · {dateFormat.format(order.createdAt)}
       </p>
 
       <ul className="mt-8 divide-y divide-border border-y border-border">
@@ -48,46 +52,34 @@ async function OrderDetail({ id }: { id: string }) {
               )}
             </div>
             <p className="flex-1 font-heading text-lg">{item.title}</p>
-            <p>{formatPrice(item.priceCents)}</p>
+            <p>{formatPrice(item.priceMillimes)}</p>
           </li>
         ))}
       </ul>
 
       <div className="mt-6 grid gap-8 sm:grid-cols-2">
-        <section aria-label="Shipping address" className="text-sm">
-          <h2 className="font-sans text-sm font-semibold">Shipping to</h2>
-          {address ? (
-            <address className="mt-2 text-muted-foreground not-italic">
-              {address.name}
-              <br />
-              {address.line1}
-              {address.line2 && (
-                <>
-                  <br />
-                  {address.line2}
-                </>
-              )}
-              <br />
-              {address.city} {address.region} {address.postalCode}
-              <br />
-              {address.country}
-            </address>
-          ) : (
-            <p className="mt-2 text-muted-foreground">Collected at checkout.</p>
-          )}
+        <section aria-label="Adresse de livraison" className="text-sm">
+          <h2 className="font-sans text-sm font-semibold">Livraison à</h2>
+          <address className="mt-2 text-muted-foreground not-italic">
+            {address.name}
+            <br />
+            {formatAddress(address)}
+          </address>
         </section>
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">Subtotal</dt>
-            <dd>{formatPrice(order.subtotalCents)}</dd>
+            <dt className="text-muted-foreground">Sous-total</dt>
+            <dd>{formatPrice(order.subtotalMillimes)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">Shipping</dt>
-            <dd>{order.shippingCents === 0 ? "Free" : formatPrice(order.shippingCents)}</dd>
+            <dt className="text-muted-foreground">Livraison</dt>
+            <dd>
+              {order.shippingMillimes === 0 ? "Offerte" : formatPrice(order.shippingMillimes)}
+            </dd>
           </div>
           <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
             <dt>Total</dt>
-            <dd>{formatPrice(order.totalCents)}</dd>
+            <dd>{formatPrice(order.totalMillimes)}</dd>
           </div>
         </dl>
       </div>

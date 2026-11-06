@@ -1,34 +1,32 @@
 import { CameraIcon, HandCoinsIcon, PackageOpenIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser } from "@/features/auth/session";
 import { SellForm } from "@/features/sell/sell-form";
 
 export const metadata: Metadata = {
-  title: "Sell to us",
+  title: "Vendre chez nous",
   description:
-    "Have vintage pieces that deserve a second bloom? Send us photos and details, and we'll make you an offer within 3 working days.",
+    "Vous avez des pièces vintage qui méritent une deuxième vie ? Envoyez-nous des photos, on vous fait une offre sous 3 jours.",
   alternates: { canonical: "/sell" },
 };
 
 const steps = [
   {
     icon: CameraIcon,
-    title: "Snap a few photos",
-    body: "Front, back, the label and any flaws. Natural light is perfect.",
+    title: "Prenez quelques photos",
+    body: "Devant, dos, l'étiquette et les défauts. La lumière du jour, c'est parfait.",
   },
   {
     icon: HandCoinsIcon,
-    title: "Get an offer",
-    body: "We reply within 3 working days with a cash offer or store credit (+20%).",
+    title: "Recevez une offre",
+    body: "On vous rappelle sous 3 jours avec un prix.",
   },
   {
     icon: PackageOpenIcon,
-    title: "Post it, free",
-    body: "Accept and we'll email a prepaid label. Paid the day it arrives.",
+    title: "On récupère la pièce",
+    body: "Si l'offre vous plaît, on s'organise ensemble pour la récupérer et vous payer.",
   },
 ];
 
@@ -37,13 +35,13 @@ export default function SellPage() {
     <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:px-8">
       <div className="grid gap-12 lg:grid-cols-[1fr_1.2fr]">
         <div>
-          <p className="eyebrow">Sell to us</p>
+          <p className="eyebrow">Vendre chez nous</p>
           <h1 className="mt-3 text-4xl leading-tight sm:text-5xl">
-            Give your old favourites a <em className="text-terracotta-deep">second bloom.</em>
+            Offrez une <em className="text-terracotta-deep">deuxième vie</em> à vos pièces.
           </h1>
           <p className="mt-4 text-muted-foreground">
-            We buy vintage and quality pre-loved pieces from the 60s to the early 2000s: knitwear,
-            denim, outerwear, dresses, leather bags and boots.
+            On achète du vintage et de la belle seconde main des années 60 au début des années 2000
+            : mailles, jeans, vestes, robes, sacs en cuir et bottes.
           </p>
           <ol className="mt-10 space-y-6">
             {steps.map((step, i) => (
@@ -62,7 +60,7 @@ export default function SellPage() {
           </ol>
         </div>
         <section
-          aria-label="Submit a piece"
+          aria-label="Proposer une pièce"
           className="rounded-3xl bg-card p-6 ring-1 ring-border sm:p-8"
         >
           <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
@@ -76,18 +74,5 @@ export default function SellPage() {
 
 async function SellGate() {
   const user = await getCurrentUser();
-  if (!user) {
-    return (
-      <div className="py-10 text-center">
-        <h2 className="text-3xl">Sign in to send us your pieces</h2>
-        <p className="mx-auto mt-2 max-w-sm text-muted-foreground">
-          We&apos;ll keep your submissions and our offers together in your account.
-        </p>
-        <Button asChild className="mt-6">
-          <Link href="/signin?callbackUrl=%2Fsell">Sign in with email</Link>
-        </Button>
-      </div>
-    );
-  }
-  return <SellForm />;
+  return <SellForm defaultName={user?.name ?? ""} signedIn={Boolean(user)} />;
 }

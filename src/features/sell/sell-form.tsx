@@ -21,7 +21,13 @@ type Input = z.input<typeof sellRequestSchema>;
 const selectClass =
   "h-11 w-full rounded-xl border border-input bg-background px-3 text-sm aria-invalid:border-destructive";
 
-export function SellForm() {
+export function SellForm({
+  defaultName = "",
+  signedIn,
+}: {
+  defaultName?: string;
+  signedIn: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   // Each picked photo keeps its object URL so previews need no effect.
@@ -31,12 +37,22 @@ export function SellForm() {
   const {
     register,
     handleSubmit,
+    getValues,
     setError,
     reset,
     formState: { errors },
   } = useForm<Input>({
     resolver: zodResolver(sellRequestSchema),
-    defaultValues: { title: "", brand: "", size: "", description: "", era: "", askingPrice: "" },
+    defaultValues: {
+      contactName: defaultName,
+      phone: "",
+      title: "",
+      brand: "",
+      size: "",
+      description: "",
+      era: "",
+      askingPrice: "",
+    },
   });
 
   const removePhoto = (index: number) =>
@@ -74,16 +90,17 @@ export function SellForm() {
   if (done) {
     return (
       <div role="status" className="rounded-3xl bg-sage/30 p-8 text-center">
-        <h2 className="text-3xl">Thank you, it&apos;s with us.</h2>
+        <h2 className="text-3xl">Merci, c&apos;est bien reçu.</h2>
         <p className="mt-2 text-muted-foreground">
-          We review every piece by hand and reply within 3 working days. You can follow along in
-          your account.
+          On regarde chaque pièce à la main et on vous rappelle sous 3 jours avec une offre.
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Button onClick={() => setDone(false)} variant="outline">
-            Send another piece
+            Envoyer une autre pièce
           </Button>
-          <Button onClick={() => router.push("/account/sell-requests")}>See my requests</Button>
+          {signedIn && (
+            <Button onClick={() => router.push("/account/sell-requests")}>Mes propositions</Button>
+          )}
         </div>
       </div>
     );
@@ -93,9 +110,14 @@ export function SellForm() {
     <form
       noValidate
       className="grid gap-5 sm:grid-cols-2"
-      onSubmit={handleSubmit((values) => {
+      onSubmit={handleSubmit(() => {
+        // The raw form values: the server parses them again (and turns the
+        // price in dinars into millimes), so it must not get parsed values.
+        const values = getValues();
         if (photos.length === 0) {
-          setPhotoError("Add at least one photo, front and any flaws are most helpful.");
+          setPhotoError(
+            "Ajoutez au moins une photo : le devant et les défauts sont les plus utiles.",
+          );
           return;
         }
         startTransition(async () => {
@@ -111,20 +133,27 @@ export function SellForm() {
             toast.error(result.error);
             return;
           }
-          reset();
+          reset({ contactName: values.contactName });
           setPhotos([]);
           setDone(true);
         });
       })}
     >
+      {field("contactName", "Votre nom", { autoComplete: "name" })}
+      {field("phone", "Téléphone", {
+        type: "tel",
+        inputMode: "tel",
+        autoComplete: "tel-national",
+        placeholder: "22 123 456",
+      })}
       <div className="sm:col-span-2">
-        {field("title", "What is it?", { placeholder: "Hand-knit Aran jumper" })}
+        {field("title", "C'est quoi ?", { placeholder: "Veste en jean Levi's années 90" })}
       </div>
-      {field("brand", "Brand", { placeholder: "Unbranded is fine" })}
-      {field("size", "Size on the label", { placeholder: "UK 12 / M" })}
+      {field("brand", "Marque", { placeholder: "Sans marque, c'est ok" })}
+      {field("size", "Taille sur l'étiquette", { placeholder: "M / 38" })}
       <div>
         <Label htmlFor="sell-category" className="mb-1.5">
-          Category
+          Catégorie
         </Label>
         <select
           id="sell-category"
@@ -132,7 +161,7 @@ export function SellForm() {
           aria-invalid={errors.category ? true : undefined}
           {...register("category")}
         >
-          <option value="">Choose…</option>
+          <option value="">Choisir…</option>
           {SELL_CATEGORIES.map((c) => (
             <option key={c}>{c}</option>
           ))}
@@ -143,7 +172,7 @@ export function SellForm() {
       </div>
       <div>
         <Label htmlFor="sell-condition" className="mb-1.5">
-          Condition
+          État
         </Label>
         <select
           id="sell-condition"
@@ -151,7 +180,7 @@ export function SellForm() {
           aria-invalid={errors.condition ? true : undefined}
           {...register("condition")}
         >
-          <option value="">Choose…</option>
+          <option value="">Choisir…</option>
           {CONDITIONS.map((c) => (
             <option key={c} value={c}>
               {CONDITION_LABELS[c]}
@@ -164,10 +193,10 @@ export function SellForm() {
       </div>
       <div>
         <Label htmlFor="sell-era" className="mb-1.5">
-          Era (if you know)
+          Époque (si vous savez)
         </Label>
         <select id="sell-era" className={selectClass} {...register("era")}>
-          <option value="">Not sure</option>
+          <option value="">Je ne sais pas</option>
           {ERAS.map((e) => (
             <option key={e} value={e}>
               {ERA_LABELS[e]}
@@ -175,19 +204,19 @@ export function SellForm() {
           ))}
         </select>
       </div>
-      {field("askingPrice", "Hoping for (USD, optional)", {
+      {field("askingPrice", "Prix espéré (DT, facultatif)", {
         inputMode: "decimal",
-        placeholder: "60",
+        placeholder: "40",
       })}
       <div className="sm:col-span-2">
         <Label htmlFor="sell-description" className="mb-1.5">
-          Tell us about it
+          Parlez-nous d&apos;elle
         </Label>
         <Textarea
           id="sell-description"
           rows={5}
           className="rounded-xl bg-background"
-          placeholder="Where it's from, how it fits, any flaws (we love honesty)."
+          placeholder="D'où elle vient, comment elle taille, ses défauts (on aime l'honnêteté)."
           aria-invalid={errors.description ? true : undefined}
           {...register("description")}
         />
@@ -198,8 +227,7 @@ export function SellForm() {
 
       <div className="sm:col-span-2">
         <p className="mb-1.5 text-sm font-medium" id="photos-label">
-          Photos{" "}
-          <span className="font-normal text-muted-foreground">(up to {MAX_SELL_PHOTOS})</span>
+          Photos <span className="font-normal text-muted-foreground">({MAX_SELL_PHOTOS} max.)</span>
         </p>
         <ul className="flex flex-wrap gap-3" aria-labelledby="photos-label">
           {photos.map(({ url }, i) => (
@@ -207,14 +235,14 @@ export function SellForm() {
               {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
               <img
                 src={url}
-                alt={`Photo ${i + 1} preview`}
+                alt={`Aperçu de la photo ${i + 1}`}
                 className="size-24 rounded-xl object-cover"
               />
               <button
                 type="button"
                 onClick={() => removePhoto(i)}
                 className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-ink text-cream"
-                aria-label={`Remove photo ${i + 1}`}
+                aria-label={`Retirer la photo ${i + 1}`}
               >
                 <XIcon className="size-3.5" />
               </button>
@@ -229,7 +257,7 @@ export function SellForm() {
                 )}
               >
                 <ImagePlusIcon className="size-6" aria-hidden="true" />
-                <span className="sr-only">Add photos</span>
+                <span className="sr-only">Ajouter des photos</span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/avif"
@@ -256,7 +284,7 @@ export function SellForm() {
       </div>
 
       <Button type="submit" size="lg" className="sm:col-span-2" disabled={pending}>
-        {pending ? "Sending…" : "Send it to us"}
+        {pending ? "Envoi…" : "Envoyer"}
       </Button>
     </form>
   );

@@ -5,7 +5,7 @@ import { getProductBySlug } from "@/features/catalog/queries";
 import { formatPrice } from "@/lib/money";
 import { storage } from "@/lib/storage";
 
-export const alt = "A one-of-a-kind vintage piece at Second Bloom";
+export const alt = "Une pièce vintage unique chez Pick Me Vintage";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -62,18 +62,18 @@ export default async function ProductOpenGraphImage({
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 28 }}>
           <div style={{ width: 18, height: 18, borderRadius: 999, background: "#c0683f" }} />
-          Second Bloom
+          Pick Me Vintage
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div
             style={{ fontSize: 26, color: "#6b5f58", textTransform: "uppercase", letterSpacing: 4 }}
           >
-            {product ? `${product.brand} · ${ERA_LABELS[product.era]}` : "Curated vintage"}
+            {product ? `${product.brand} · ${ERA_LABELS[product.era]}` : "Friperie vintage"}
           </div>
-          <div style={{ fontSize: 64, lineHeight: 1.05 }}>{product?.title ?? "One of a kind"}</div>
+          <div style={{ fontSize: 64, lineHeight: 1.05 }}>{product?.title ?? "Pièce unique"}</div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 34 }}>
-          {product && <span>{formatPrice(product.priceCents)}</span>}
+          {product && <span>{formatPrice(product.priceMillimes)}</span>}
           <span
             style={{
               fontSize: 22,
@@ -83,7 +83,7 @@ export default async function ProductOpenGraphImage({
               padding: "6px 18px",
             }}
           >
-            {product?.status === "SOLD" ? "Found a home" : "Only 1 available"}
+            {product?.status === "SOLD" ? "Déjà partie" : "Pièce unique"}
           </span>
         </div>
       </div>

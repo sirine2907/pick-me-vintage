@@ -1,22 +1,22 @@
 import type { Condition, Era } from "@/generated/prisma/enums";
 
 export const ERA_LABELS: Record<Era, string> = {
-  SIXTIES: "1960s",
-  SEVENTIES: "1970s",
-  EIGHTIES: "1980s",
-  NINETIES: "1990s",
-  Y2K: "Y2K",
-  MODERN: "Modern vintage",
+  SIXTIES: "Années 60",
+  SEVENTIES: "Années 70",
+  EIGHTIES: "Années 80",
+  NINETIES: "Années 90",
+  Y2K: "Années 2000",
+  MODERN: "Vintage récent",
 };
 
 export const ERAS = Object.keys(ERA_LABELS) as Era[];
 
 export const CONDITION_LABELS: Record<Condition, string> = {
-  MINT: "Mint",
-  EXCELLENT: "Excellent",
-  VERY_GOOD: "Very good",
-  GOOD: "Good",
-  FAIR: "Fair",
+  MINT: "Comme neuf",
+  EXCELLENT: "Excellent état",
+  VERY_GOOD: "Très bon état",
+  GOOD: "Bon état",
+  FAIR: "État correct",
 };
 
 /** Five dots for mint, one for fair. */
@@ -29,11 +29,11 @@ export const CONDITION_SCORE: Record<Condition, number> = {
 };
 
 export const CONDITION_DESCRIPTIONS: Record<Condition, string> = {
-  MINT: "Unworn or worn once. No signs of wear.",
-  EXCELLENT: "Gently loved. Barely-there signs of wear.",
-  VERY_GOOD: "Worn and cared for. Minor marks, noted below.",
-  GOOD: "Clear signs of a past life. Flaws are listed honestly.",
-  FAIR: "A project piece with character. Read the notes.",
+  MINT: "Jamais ou presque jamais portée. Aucune trace d'usure.",
+  EXCELLENT: "Portée avec soin. Usure à peine visible.",
+  VERY_GOOD: "Portée et bien entretenue. Petites marques, détaillées plus bas.",
+  GOOD: "Elle a vécu. Les défauts sont listés honnêtement.",
+  FAIR: "Une pièce à caractère, à retoucher. Lisez bien les notes.",
 };
 
 export const CONDITIONS = Object.keys(CONDITION_LABELS) as Condition[];
@@ -46,7 +46,7 @@ export const SIZES = [
   "L",
   "XL",
   "XXL",
-  "One size",
+  "Taille unique",
   "36",
   "37",
   "38",
@@ -78,14 +78,43 @@ export const COLORS = {
 
 export type Color = keyof typeof COLORS;
 
+/** The colour keys stay in English in the database and the URL; this is what shoppers read. */
+export const COLOR_LABELS: Record<Color, string> = {
+  cream: "Crème",
+  white: "Blanc",
+  black: "Noir",
+  grey: "Gris",
+  brown: "Marron",
+  camel: "Camel",
+  denim: "Denim",
+  blue: "Bleu",
+  green: "Vert",
+  red: "Rouge",
+  pink: "Rose",
+  purple: "Violet",
+  yellow: "Jaune",
+  orange: "Orange",
+  multi: "Multicolore",
+};
+
+export function colorLabel(color: string): string {
+  return COLOR_LABELS[color as Color] ?? color;
+}
+
 export const COLOR_NAMES = Object.keys(COLORS) as Color[];
 
 export const SORT_OPTIONS = {
-  newest: "Newest first",
-  "price-asc": "Price: low to high",
-  "price-desc": "Price: high to low",
+  newest: "Nouveautés d'abord",
+  "price-asc": "Prix croissant",
+  "price-desc": "Prix décroissant",
 } as const;
 
 export type SortOption = keyof typeof SORT_OPTIONS;
 
 export const PAGE_SIZE = 12;
+
+/** "M" -> "Taille M", "38" -> "Pointure 38", "Taille unique" stays as it is. */
+export function sizeLabel(size: string): string {
+  if (size === "Taille unique") return size;
+  return /^\d+$/.test(size) ? `Pointure ${size}` : `Taille ${size}`;
+}

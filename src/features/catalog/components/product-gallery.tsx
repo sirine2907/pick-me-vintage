@@ -38,14 +38,14 @@ export function ProductGallery({ images, sold }: { images: GalleryImage[]; sold:
     <div className="flex flex-col-reverse gap-3 md:flex-row lg:sticky lg:top-24 lg:self-start">
       <ul
         className="flex scrollbar-none gap-3 overflow-x-auto md:w-20 md:flex-col"
-        aria-label="Product photos"
+        aria-label="Photos de la pièce"
       >
         {images.map((image, i) => (
           <li key={image.url} className="shrink-0">
             <button
               type="button"
               onClick={() => setIndex(i)}
-              aria-label={`Show photo ${i + 1} of ${images.length}`}
+              aria-label={`Voir la photo ${i + 1} sur ${images.length}`}
               aria-current={i === index}
               className={cn(
                 "relative block aspect-[4/5] w-16 overflow-hidden rounded-lg border-2 transition md:w-20",
@@ -66,7 +66,7 @@ export function ProductGallery({ images, sold }: { images: GalleryImage[]; sold:
           onPointerMove={onPointerMove}
           onPointerLeave={() => setOrigin(null)}
           className="photo-frame relative block aspect-[4/5] w-full cursor-zoom-in"
-          aria-label="Open photo full screen"
+          aria-label="Ouvrir la photo en plein écran"
         >
           <Image
             src={current.url}
@@ -110,7 +110,7 @@ export function ProductGallery({ images, sold }: { images: GalleryImage[]; sold:
                 key={image.url}
                 type="button"
                 onClick={() => setIndex(i)}
-                aria-label={`Show photo ${i + 1}`}
+                aria-label={`Voir la photo ${i + 1}`}
                 aria-current={i === index}
                 className={cn("size-2.5 rounded-full", i === index ? "bg-ink" : "bg-ink/25")}
               />

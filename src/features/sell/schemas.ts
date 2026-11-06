@@ -1,39 +1,42 @@
 import { z } from "zod";
+import { phoneSchema } from "@/features/account/schemas";
 import { CONDITIONS, ERAS } from "@/features/catalog/constants";
 
 export const SELL_CATEGORIES = [
-  "Dresses",
-  "Tops & Blouses",
-  "Knitwear",
-  "Outerwear",
-  "Denim & Trousers",
-  "Skirts",
-  "Bags",
-  "Shoes",
-  "Accessories",
+  "Robes",
+  "Hauts & chemises",
+  "Mailles",
+  "Vestes & manteaux",
+  "Jeans & pantalons",
+  "Jupes",
+  "Sacs",
+  "Chaussures",
+  "Accessoires",
 ] as const;
 
 export const MAX_SELL_PHOTOS = 6;
 
 export const sellRequestSchema = z.object({
-  title: z.string().trim().min(3, "Give it a short name").max(80),
-  brand: z.string().trim().min(1, "Brand, or “Unbranded”").max(60),
-  category: z.enum(SELL_CATEGORIES, { error: "Choose a category" }),
-  size: z.string().trim().min(1, "Add the size on the label").max(30),
+  contactName: z.string().trim().min(2, "Indiquez votre nom").max(80),
+  phone: phoneSchema,
+  title: z.string().trim().min(3, "Donnez-lui un petit nom").max(80),
+  brand: z.string().trim().min(1, "La marque, ou « Sans marque »").max(60),
+  category: z.enum(SELL_CATEGORIES, { error: "Choisissez une catégorie" }),
+  size: z.string().trim().min(1, "La taille indiquée sur l'étiquette").max(30),
   era: z
     .enum(ERAS)
     .optional()
     .or(z.literal("").transform(() => undefined)),
-  condition: z.enum(CONDITIONS, { error: "Choose a condition" }),
+  condition: z.enum(CONDITIONS, { error: "Choisissez un état" }),
   description: z
     .string()
     .trim()
-    .min(20, "Tell us a little more (at least 20 characters)")
+    .min(20, "Dites-nous en un peu plus (20 caractères minimum)")
     .max(1500),
   askingPrice: z
-    .union([z.literal(""), z.coerce.number().min(1).max(5000)])
+    .union([z.literal(""), z.coerce.number().min(1).max(10000)])
     .optional()
-    .transform((v) => (v === "" || v === undefined ? undefined : Math.round(Number(v) * 100))),
+    .transform((v) => (v === "" || v === undefined ? undefined : Math.round(Number(v) * 1000))),
 });
 
 export type SellRequestInput = z.input<typeof sellRequestSchema>;

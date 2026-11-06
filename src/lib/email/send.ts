@@ -16,7 +16,7 @@ export type EmailMessage = {
 export async function sendEmail({ to, subject, react }: EmailMessage): Promise<void> {
   const html = await render(react);
   const text = toPlainText(html);
-  const from = process.env.EMAIL_FROM ?? "Second Bloom <hello@secondbloom.test>";
+  const from = process.env.EMAIL_FROM ?? "Pick Me Vintage <onboarding@resend.dev>";
 
   if ((process.env.EMAIL_PROVIDER ?? "console") === "console") {
     console.info(

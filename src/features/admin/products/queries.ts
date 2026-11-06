@@ -38,7 +38,7 @@ export async function getProductForEdit(id: string) {
     fabric: product.fabric,
     condition: product.condition,
     conditionNotes: product.conditionNotes ?? "",
-    price: product.priceCents / 100,
+    price: product.priceMillimes / 1000,
     status: product.status,
     dropId: product.dropId ?? "",
     editIds: product.edits.map((e) => e.id),

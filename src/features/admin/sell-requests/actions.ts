@@ -12,21 +12,21 @@ const reviewSchema = z.object({
   offer: z
     .union([z.literal(""), z.coerce.number().min(0).max(10000)])
     .optional()
-    .transform((v) => (v === "" || v === undefined ? null : Math.round(Number(v) * 100))),
+    .transform((v) => (v === "" || v === undefined ? null : Math.round(Number(v) * 1000))),
   adminNotes: z.string().trim().max(600).optional(),
 });
 
 export async function reviewSellRequest(input: unknown): Promise<ActionResult> {
-  if (!(await getAdmin())) return fail("You need to be an admin to do that.");
+  if (!(await getAdmin())) return fail("Réservé aux admins.");
   const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { id, offer, adminNotes, status } = parsed.data;
-  if (status === "ACCEPTED" && !offer) return fail("Add an offer amount when accepting.");
+  if (status === "ACCEPTED" && !offer) return fail("Indiquez le montant de l'offre pour accepter.");
 
   await db.sellRequest.update({
     where: { id },
-    data: { status, offerCents: offer, adminNotes: adminNotes || null },
+    data: { status, offerMillimes: offer, adminNotes: adminNotes || null },
   });
   revalidatePath("/admin/sell-requests");
-  return { ok: true, message: "Review saved. The seller sees it in their account." };
+  return { ok: true, message: "C'est enregistré." };
 }

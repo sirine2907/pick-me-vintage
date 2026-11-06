@@ -22,7 +22,7 @@ export function OrganizationJsonLd() {
         description: site.description,
         url: site.url,
         logo: absoluteUrl("/icon.svg"),
-        email: site.email,
+        ...(site.contact.email ? { email: site.contact.email } : {}),
       }}
     />
   );
@@ -46,14 +46,14 @@ export function productJsonLd(product: ProductDetail) {
     // Every piece is pre-owned; the grade lives in the description.
     itemCondition: "https://schema.org/UsedCondition",
     additionalProperty: [
-      { "@type": "PropertyValue", name: "Era", value: ERA_LABELS[product.era] },
-      { "@type": "PropertyValue", name: "Condition", value: CONDITION_LABELS[product.condition] },
+      { "@type": "PropertyValue", name: "Époque", value: ERA_LABELS[product.era] },
+      { "@type": "PropertyValue", name: "État", value: CONDITION_LABELS[product.condition] },
     ],
     offers: {
       "@type": "Offer",
       url: absoluteUrl(`/products/${product.slug}`),
-      priceCurrency: "USD",
-      price: (product.priceCents / 100).toFixed(2),
+      priceCurrency: "TND",
+      price: (product.priceMillimes / 1000).toFixed(3),
       availability:
         product.status === "SOLD" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
       itemCondition: "https://schema.org/UsedCondition",

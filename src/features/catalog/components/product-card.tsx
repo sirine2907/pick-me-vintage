@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { WishlistButton } from "@/features/wishlist/wishlist-button";
+import { emailEnabled } from "@/lib/email/enabled";
 import { formatPrice } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { ERA_LABELS } from "../constants";
+import { ERA_LABELS, sizeLabel } from "../constants";
 import type { ProductCardData } from "../queries";
 
 export function ProductCard({
@@ -48,25 +49,27 @@ export function ProductCard({
         <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
           {sold ? (
             <span className="rounded-full bg-ink px-2.5 py-1 text-[0.7rem] font-medium text-cream">
-              Found a home
+              Déjà partie
             </span>
           ) : product.reserved ? (
             <span className="rounded-full bg-paper/90 px-2.5 py-1 text-[0.7rem] font-medium text-ink backdrop-blur">
-              In someone&apos;s bag
+              Dans un panier
             </span>
           ) : null}
         </div>
-        <WishlistButton
-          productId={product.id}
-          productTitle={product.title}
-          initialWishlisted={wishlisted}
-          className="absolute top-2 right-2 z-10"
-        />
+        {emailEnabled() && (
+          <WishlistButton
+            productId={product.id}
+            productTitle={product.title}
+            initialWishlisted={wishlisted}
+            className="absolute top-2 right-2 z-10"
+          />
+        )}
       </div>
       <div className="mt-3 flex items-start justify-between gap-3 px-0.5">
         <div className="min-w-0">
           <p className="truncate text-xs text-muted-foreground">
-            {product.brand} · {ERA_LABELS[product.era]} · Size {product.size}
+            {product.brand} · {ERA_LABELS[product.era]} · {sizeLabel(product.size)}
           </p>
           <h3 className="mt-1 font-heading text-base leading-snug">
             <Link
@@ -83,7 +86,7 @@ export function ProductCard({
             sold && "text-muted-foreground line-through",
           )}
         >
-          {formatPrice(product.priceCents)}
+          {formatPrice(product.priceMillimes)}
         </p>
       </div>
     </article>

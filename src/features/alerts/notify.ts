@@ -30,12 +30,12 @@ export async function notifySimilarItemSubscribers(productId: string): Promise<n
   for (const alert of alerts) {
     await sendEmail({
       to: alert.email,
-      subject: "Something you'd love just landed",
+      subject: "Une pièce pour vous vient d'arriver",
       react: NoticeEmail({
         preview: `${product.title} is on the rail`,
-        heading: "You asked us to keep an eye out.",
-        body: `${product.title} (${product.brand}, ${ERA_LABELS[product.era]}, size ${product.size}) just landed. It's the only one, so don't wait too long.`,
-        ctaLabel: "See the piece",
+        heading: "Vous nous aviez demandé de guetter.",
+        body: `${product.title} (${product.brand}, ${ERA_LABELS[product.era]}, taille ${product.size}) vient d'arriver. C'est une pièce unique, ne tardez pas.`,
+        ctaLabel: "Voir la pièce",
         ctaUrl: absoluteUrl(`/products/${product.slug}`),
       }),
     });

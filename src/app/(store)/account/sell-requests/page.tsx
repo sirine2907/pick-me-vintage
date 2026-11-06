@@ -13,22 +13,26 @@ import { formatPrice } from "@/lib/money";
 import { mediaUrl } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Sell requests" };
+export const metadata: Metadata = { title: "Ventes proposées" };
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
+const dateFormat = new Intl.DateTimeFormat("fr-TN", {
+  dateStyle: "medium",
+  timeZone: "Africa/Tunis",
+  hourCycle: "h23",
+});
 
 export default function SellRequestsPage() {
   return (
     <>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl">Sell requests</h1>
+          <h1 className="text-4xl">Ventes proposées</h1>
           <p className="mt-2 text-muted-foreground">
-            Pieces you&apos;ve offered us, and our replies.
+            Les pièces que vous nous avez proposées, et nos réponses.
           </p>
         </div>
         <Button asChild variant="outline">
-          <Link href="/sell">Offer another piece</Link>
+          <Link href="/sell">Proposer une autre pièce</Link>
         </Button>
       </div>
       <Suspense fallback={<Skeleton className="h-40 rounded-2xl" />}>
@@ -48,14 +52,14 @@ async function Requests() {
   if (requests.length === 0) {
     return (
       <EmptyState
-        title="Nothing sent yet"
+        title="Rien d'envoyé pour l'instant"
         action={
           <Button asChild>
-            <Link href="/sell">Sell to us</Link>
+            <Link href="/sell">Vendre chez nous</Link>
           </Button>
         }
       >
-        Got a jumper you never wear or a coat that deserves better? We&apos;d love to see it.
+        Un pull jamais porté, une veste qui mérite mieux ? On adorerait la voir.
       </EmptyState>
     );
   }
@@ -87,11 +91,13 @@ async function Requests() {
               </span>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              {r.brand} · {r.category} · size {r.size} · {CONDITION_LABELS[r.condition]} · sent{" "}
-              {dateFormat.format(r.createdAt)}
+              {r.brand} · {r.category} · taille {r.size} · {CONDITION_LABELS[r.condition]} · envoyée
+              le {dateFormat.format(r.createdAt)}
             </p>
-            {r.offerCents && (
-              <p className="mt-2 text-sm font-medium">Our offer: {formatPrice(r.offerCents)}</p>
+            {r.offerMillimes && (
+              <p className="mt-2 text-sm font-medium">
+                Notre offre : {formatPrice(r.offerMillimes)}
+              </p>
             )}
             {r.adminNotes && <p className="mt-1 text-sm italic">“{r.adminNotes}”</p>}
           </div>

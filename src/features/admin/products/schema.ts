@@ -4,27 +4,34 @@ import { measurementSchema } from "@/features/catalog/schemas";
 
 export const PRODUCT_STATUSES = ["DRAFT", "AVAILABLE", "SOLD", "ARCHIVED"] as const;
 
+export const PRODUCT_STATUS_LABELS: Record<(typeof PRODUCT_STATUSES)[number], string> = {
+  DRAFT: "Brouillon",
+  AVAILABLE: "En vente",
+  SOLD: "Vendue",
+  ARCHIVED: "Archivée",
+};
+
 export const productFormSchema = z.object({
-  title: z.string().trim().min(3, "At least 3 characters").max(100),
+  title: z.string().trim().min(3, "3 caractères minimum").max(100),
   slug: z
     .string()
     .trim()
     .toLowerCase()
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, numbers and dashes")
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Minuscules, chiffres et tirets seulement")
     .max(100)
     .optional()
     .or(z.literal("")),
-  description: z.string().trim().min(20, "Write at least a sentence or two").max(3000),
-  brand: z.string().trim().min(1, "Required (use “Unbranded” if none)").max(60),
-  categoryId: z.string().min(1, "Choose a category"),
-  size: z.enum(SIZES, { error: "Choose a size" }),
+  description: z.string().trim().min(20, "Écrivez au moins une ou deux phrases").max(3000),
+  brand: z.string().trim().min(1, "Obligatoire (« Sans marque » si aucune)").max(60),
+  categoryId: z.string().min(1, "Choisissez une catégorie"),
+  size: z.enum(SIZES, { error: "Choisissez une taille" }),
   sizeNote: z.string().trim().max(120).optional(),
-  color: z.enum(COLOR_NAMES, { error: "Choose a colour" }),
-  era: z.enum(ERAS, { error: "Choose an era" }),
-  fabric: z.string().trim().min(2, "Required").max(120),
-  condition: z.enum(CONDITIONS, { error: "Choose a condition" }),
+  color: z.enum(COLOR_NAMES, { error: "Choisissez une couleur" }),
+  era: z.enum(ERAS, { error: "Choisissez une époque" }),
+  fabric: z.string().trim().min(2, "Obligatoire").max(120),
+  condition: z.enum(CONDITIONS, { error: "Choisissez un état" }),
   conditionNotes: z.string().trim().max(600).optional(),
-  price: z.coerce.number({ error: "Enter a price" }).min(1, "At least $1").max(10000),
+  price: z.coerce.number({ error: "Indiquez un prix" }).min(1, "1 DT minimum").max(100000),
   status: z.enum(PRODUCT_STATUSES),
   dropId: z.string().optional(),
   editIds: z.array(z.string()).default([]),

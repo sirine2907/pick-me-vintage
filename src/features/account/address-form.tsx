@@ -20,20 +20,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteAddress, saveAddress, setDefaultAddress } from "./actions";
-import { COUNTRIES, addressSchema } from "./schemas";
+import { GOVERNORATES, addressSchema } from "./schemas";
 
 type Input = z.input<typeof addressSchema>;
 type Output = z.output<typeof addressSchema>;
 
 const empty: Input = {
   name: "",
+  phone: "",
+  governorate: "" as Input["governorate"],
+  city: "",
   line1: "",
   line2: "",
-  city: "",
-  region: "",
   postalCode: "",
-  country: "US",
-  phone: "",
   isDefault: false,
 };
 
@@ -80,13 +79,13 @@ export function AddAddressDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <PlusIcon data-icon="inline-start" /> Add an address
+          <PlusIcon data-icon="inline-start" /> Ajouter une adresse
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto bg-background sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-heading text-2xl">New address</DialogTitle>
-          <DialogDescription>Saved addresses can be picked at checkout.</DialogDescription>
+          <DialogTitle className="font-heading text-2xl">Nouvelle adresse</DialogTitle>
+          <DialogDescription>Elle sera remplie automatiquement à la commande.</DialogDescription>
         </DialogHeader>
         <form
           noValidate
@@ -108,30 +107,35 @@ export function AddAddressDialog() {
             }),
           )}
         >
-          {field("name", "Full name", "name", "col-span-2")}
-          {field("line1", "Street address", "address-line1", "col-span-2")}
-          {field("line2", "Apartment, suite (optional)", "address-line2", "col-span-2")}
-          {field("city", "City", "address-level2")}
-          {field("region", "State / region", "address-level1")}
-          {field("postalCode", "Postal code", "postal-code")}
-          <div>
-            <Label htmlFor="addr-country" className="mb-1.5">
-              Country
+          {field("name", "Nom et prénom", "name", "col-span-2")}
+          {field("phone", "Téléphone", "tel-national", "col-span-2")}
+          <div className="col-span-2">
+            <Label htmlFor="addr-governorate" className="mb-1.5">
+              Gouvernorat
             </Label>
             <select
-              id="addr-country"
-              autoComplete="country"
+              id="addr-governorate"
+              autoComplete="address-level1"
               className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"
-              {...register("country")}
+              {...register("governorate")}
             >
-              {Object.entries(COUNTRIES).map(([code, name]) => (
-                <option key={code} value={code}>
+              <option value="" disabled>
+                Choisir…
+              </option>
+              {GOVERNORATES.map((name) => (
+                <option key={name} value={name}>
                   {name}
                 </option>
               ))}
             </select>
+            {errors.governorate && (
+              <p className="mt-1 text-xs text-destructive">{errors.governorate.message}</p>
+            )}
           </div>
-          {field("phone", "Phone (optional)", "tel", "col-span-2")}
+          {field("city", "Ville / délégation", "address-level2")}
+          {field("postalCode", "Code postal (facultatif)", "postal-code")}
+          {field("line1", "Adresse", "address-line1", "col-span-2")}
+          {field("line2", "Complément (facultatif)", "address-line2", "col-span-2")}
           <div className="col-span-2 flex items-center gap-3">
             <Checkbox
               id="addr-default"
@@ -139,11 +143,11 @@ export function AddAddressDialog() {
               onCheckedChange={(v) => setValue("isDefault", v === true)}
             />
             <Label htmlFor="addr-default" className="font-normal">
-              Use as my default address
+              Utiliser comme adresse par défaut
             </Label>
           </div>
           <Button type="submit" className="col-span-2" disabled={pending}>
-            {pending ? "Saving…" : "Save address"}
+            {pending ? "Enregistrement…" : "Enregistrer l'adresse"}
           </Button>
         </form>
       </DialogContent>
@@ -172,7 +176,7 @@ export function AddressActions({ id, isDefault }: { id: string; isDefault: boole
           disabled={pending}
           onClick={() => run(setDefaultAddress)}
         >
-          Make default
+          Par défaut
         </button>
       )}
       <button
@@ -181,7 +185,7 @@ export function AddressActions({ id, isDefault }: { id: string; isDefault: boole
         disabled={pending}
         onClick={() => run(deleteAddress)}
       >
-        Remove
+        Supprimer
       </button>
     </div>
   );

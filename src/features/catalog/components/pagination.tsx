@@ -12,12 +12,12 @@ export function Pagination({ filters, pageCount }: { filters: ShopFilters; pageC
   const current = filters.page;
 
   return (
-    <nav aria-label="Pagination" className="mt-14 flex items-center justify-center gap-2">
+    <nav aria-label="Pages" className="mt-14 flex items-center justify-center gap-2">
       {current > 1 && (
         <Link
           href={href(current - 1)}
           className="grid size-11 place-items-center rounded-full border border-border"
-          aria-label="Previous page"
+          aria-label="Page précédente"
         >
           <ChevronLeftIcon className="size-4" />
         </Link>
@@ -40,7 +40,7 @@ export function Pagination({ filters, pageCount }: { filters: ShopFilters; pageC
         <Link
           href={href(current + 1)}
           className="grid size-11 place-items-center rounded-full border border-border"
-          aria-label="Next page"
+          aria-label="Page suivante"
         >
           <ChevronRightIcon className="size-4" />
         </Link>

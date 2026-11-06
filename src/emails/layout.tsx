@@ -19,7 +19,7 @@ export const emailText = {
 
 export function EmailLayout({ preview, children }: { preview: string; children: ReactNode }) {
   return (
-    <Html lang="en">
+    <Html lang="fr">
       <Head />
       <Preview>{preview}</Preview>
       <Body
@@ -45,14 +45,14 @@ export function EmailLayout({ preview, children }: { preview: string; children: 
               margin: "0 0 24px",
             }}
           >
-            Second Bloom<span style={{ color: emailColors.terracotta }}>.</span>
+            Pick Me Vintage<span style={{ color: emailColors.terracotta }}>.</span>
           </Text>
           {children}
           <Hr style={{ borderColor: emailColors.sand, margin: "28px 0 16px" }} />
           <Section>
             <Text style={{ ...emailText, color: emailColors.muted, fontSize: "12px", margin: 0 }}>
-              Second Bloom · Curated vintage, one of a kind. You are receiving this because of
-              activity on your account.
+              Pick Me Vintage · Friperie vintage, pièces uniques. Vous recevez cet email suite à une
+              action sur notre site.
             </Text>
           </Section>
         </Container>

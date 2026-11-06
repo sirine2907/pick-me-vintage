@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 export const measurementSchema = z.object({
-  label: z.string().trim().min(1, "Add a label").max(40),
-  cm: z.coerce.number().positive("Must be above 0").max(300),
+  label: z.string().trim().min(1, "Ajoutez un nom").max(40),
+  cm: z.coerce.number().positive("Doit être supérieur à 0").max(300),
 });
 
 export const measurementsSchema = z.array(measurementSchema).max(12);

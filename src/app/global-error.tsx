@@ -6,7 +6,7 @@
  */
 export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
   return (
-    <html lang="en">
+    <html lang="fr">
       <body
         style={{
           margin: 0,
@@ -21,9 +21,9 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
         }}
       >
         <main>
-          <h1 style={{ fontSize: 40, fontWeight: 400 }}>A loose thread</h1>
+          <h1 style={{ fontSize: 40, fontWeight: 400 }}>Un fil qui dépasse</h1>
           <p style={{ fontFamily: "system-ui, sans-serif", color: "#6b5f58" }}>
-            Something went wrong loading Second Bloom. Please try again.
+            Pick Me Vintage n&apos;a pas pu se charger. Merci de réessayer.
           </p>
           <button
             type="button"
@@ -39,7 +39,7 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
               cursor: "pointer",
             }}
           >
-            Try again
+            Réessayer
           </button>
         </main>
       </body>

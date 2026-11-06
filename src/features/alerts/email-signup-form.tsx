@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import type { ActionResult } from "@/lib/action-result";
 import { cn } from "@/lib/utils";
 
-const schema = z.object({ email: z.email("Please enter a valid email address.") });
+const schema = z.object({ email: z.email("Adresse email invalide.") });
 
 /**
  * A one-field email form shared by "notify me about similar items" and
@@ -54,7 +54,7 @@ export function EmailSignupForm({
       onSubmit={handleSubmit(({ email }) =>
         startTransition(async () => {
           const result = await action(email);
-          if (result.ok) setDone(result.message ?? "Done.");
+          if (result.ok) setDone(result.message ?? "C'est noté.");
           else setError("email", { message: result.fieldErrors?.email?.[0] ?? result.error });
         }),
       )}
@@ -67,7 +67,7 @@ export function EmailSignupForm({
           id={id}
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder="vous@exemple.com"
           className="h-11 rounded-full bg-background px-4"
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? `${id}-error` : undefined}

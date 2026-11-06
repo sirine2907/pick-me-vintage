@@ -16,7 +16,7 @@ const dropSchema = z
     title: z.string().trim().min(3).max(80),
     subtitle: z.string().trim().min(2).max(80),
     description: z.string().trim().min(10).max(600),
-    startsAt: z.coerce.date({ error: "Pick a start date" }),
+    startsAt: z.coerce.date({ error: "Choisissez une date d'ouverture" }),
     endsAt: z
       .union([z.literal(""), z.coerce.date()])
       .optional()
@@ -25,12 +25,12 @@ const dropSchema = z
     featured: z.boolean().default(false),
   })
   .refine((d) => !d.endsAt || d.endsAt > d.startsAt, {
-    message: "The drop must end after it starts",
+    message: "La fermeture doit être après l'ouverture",
     path: ["endsAt"],
   });
 
 export async function saveDrop(input: unknown): Promise<ActionResult> {
-  if (!(await getAdmin())) return fail("You need to be an admin to do that.");
+  if (!(await getAdmin())) return fail("Réservé aux admins.");
   const parsed = dropSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { id, ...data } = parsed.data;
@@ -49,15 +49,15 @@ export async function saveDrop(input: unknown): Promise<ActionResult> {
     }
   });
   revalidatePath("/admin/drops");
-  return { ok: true, message: id ? "Drop updated." : "Drop created." };
+  return { ok: true, message: id ? "Drop modifié." : "Drop créé." };
 }
 
 export async function deleteDrop(dropId: unknown): Promise<ActionResult> {
-  if (!(await getAdmin())) return fail("You need to be an admin to do that.");
+  if (!(await getAdmin())) return fail("Réservé aux admins.");
   const parsed = idSchema.safeParse(dropId);
-  if (!parsed.success) return fail("Unknown drop.");
+  if (!parsed.success) return fail("Drop inconnu.");
   // Products keep existing; their dropId is nulled by the relation (SetNull).
   await db.drop.delete({ where: { id: parsed.data } }).catch(() => null);
   revalidatePath("/admin/drops");
-  return { ok: true, message: "Drop deleted. Its pieces stay in the catalog." };
+  return { ok: true, message: "Drop supprimé. Ses pièces restent dans la boutique." };
 }

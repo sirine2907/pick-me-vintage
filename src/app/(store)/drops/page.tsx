@@ -9,12 +9,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DropReminderForm } from "@/features/alerts/forms";
 import { getCurrentUser } from "@/features/auth/session";
 import { getDropsCalendar } from "@/features/drops/queries";
+import { emailEnabled } from "@/lib/email/enabled";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Drops calendar",
+  title: "Calendrier des drops",
   description:
-    "Upcoming curated vintage drops at Second Bloom. Set a reminder and get first pick of one-of-a-kind pieces.",
+    "Les prochains drops vintage de Pick Me Vintage. Soyez là à l'ouverture pour avoir le premier choix.",
   alternates: { canonical: "/drops" },
 };
 
@@ -26,27 +27,27 @@ const toneClass: Record<string, string> = {
 };
 
 // Drops open on the shop's local clock, whatever timezone the server runs in.
-const timeZone = "America/Los_Angeles";
-const dayFormat = new Intl.DateTimeFormat("en-US", { day: "numeric", timeZone });
-const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", timeZone });
-const fullFormat = new Intl.DateTimeFormat("en-US", {
+const timeZone = "Africa/Tunis";
+const dayFormat = new Intl.DateTimeFormat("fr-TN", { day: "numeric", timeZone });
+const monthFormat = new Intl.DateTimeFormat("fr-TN", { month: "short", timeZone });
+const fullFormat = new Intl.DateTimeFormat("fr-TN", {
   timeZone,
   weekday: "long",
   month: "long",
   day: "numeric",
   hour: "numeric",
   minute: "2-digit",
-  timeZoneName: "short",
+  hourCycle: "h23",
 });
 
 export default function DropsPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6 lg:px-8">
-      <p className="eyebrow">Drops calendar</p>
-      <h1 className="mt-2 text-4xl sm:text-5xl">What&apos;s coming to the rail</h1>
+      <p className="eyebrow">Calendrier des drops</p>
+      <h1 className="mt-2 text-4xl sm:text-5xl">Ce qui arrive sur le portant</h1>
       <p className="mt-3 max-w-2xl text-muted-foreground">
-        We release pieces in small, themed drops. Set a reminder and we&apos;ll email you an hour
-        before the doors open.
+        Les pièces sortent en petits drops à thème. Notez la date : les premières arrivées sont les
+        premières servies.
       </p>
       <Suspense fallback={<DropsSkeleton />}>
         <Calendar />
@@ -59,8 +60,8 @@ async function Calendar() {
   const [drops, user] = await Promise.all([getDropsCalendar(), getCurrentUser()]);
   if (drops.length === 0) {
     return (
-      <EmptyState className="mt-10" title="The calendar's having a quiet moment">
-        We&apos;re out sourcing. Join the letter in the footer to hear about the next drop first.
+      <EmptyState className="mt-10" title="Pas de drop prévu pour l'instant">
+        On est en pleine chasse aux pièces. Revenez bientôt pour le prochain drop.
       </EmptyState>
     );
   }
@@ -87,7 +88,7 @@ async function Calendar() {
                   drop.status === "live" ? "bg-ink text-cream" : "bg-paper/80",
                 )}
               >
-                {drop.status === "live" ? "Live now" : "Coming soon"}
+                {drop.status === "live" ? "En cours" : "Bientôt"}
               </span>
               <span className="text-xs text-foreground/70">{drop.subtitle}</span>
             </div>
@@ -95,17 +96,17 @@ async function Calendar() {
             <p className="mt-2 text-sm text-foreground/80">{drop.description}</p>
             <p className="mt-3 flex items-center gap-2 text-sm">
               <CalendarDaysIcon className="size-4" aria-hidden="true" />
-              {drop.status === "live" ? "Opened " : "Opens "}
+              {drop.status === "live" ? "Ouvert le " : "Ouverture le "}
               <time dateTime={drop.startsAt.toISOString()}>{fullFormat.format(drop.startsAt)}</time>
             </p>
             <div className="mt-5 max-w-md">
               {drop.status === "live" ? (
                 <Button asChild>
-                  <Link href="/shop">Shop the drop</Link>
+                  <Link href="/shop">Voir le drop</Link>
                 </Button>
-              ) : (
+              ) : emailEnabled() ? (
                 <DropReminderForm dropId={drop.id} defaultEmail={user?.email ?? undefined} />
-              )}
+              ) : null}
             </div>
           </div>
           <div className="hidden grid-cols-3 gap-2 self-center lg:grid" aria-hidden="true">

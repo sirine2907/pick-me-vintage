@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: site.name,
-    locale: "en_US",
+    locale: "fr_TN",
     url: site.url,
   },
   twitter: { card: "summary_large_image" },
@@ -46,7 +46,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${dmSans.variable}`} suppressHydrationWarning>
+    <html lang="fr" className={`${fraunces.variable} ${dmSans.variable}`} suppressHydrationWarning>
       <body className="grain flex min-h-dvh flex-col">
         <Providers>{children}</Providers>
       </body>

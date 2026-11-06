@@ -14,8 +14,8 @@ export function StockAlertForm({
     <EmailSignupForm
       action={(email) => createStockAlert({ productId, email })}
       defaultEmail={defaultEmail}
-      buttonLabel="Notify me"
-      inputLabel="Email for similar-item alerts"
+      buttonLabel="Me prévenir"
+      inputLabel="Email pour être prévenu·e"
     />
   );
 }
@@ -31,8 +31,8 @@ export function DropReminderForm({
     <EmailSignupForm
       action={(email) => createDropReminder({ dropId, email })}
       defaultEmail={defaultEmail}
-      buttonLabel="Remind me"
-      inputLabel="Email for a drop reminder"
+      buttonLabel="Me le rappeler"
+      inputLabel="Email pour le rappel"
     />
   );
 }

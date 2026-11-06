@@ -4,7 +4,7 @@ import { useState } from "react";
 import { formatPrice } from "@/lib/money";
 import type { DailyRevenue } from "../stats";
 
-const dayLabel = new Intl.DateTimeFormat("en-US", {
+const dayLabel = new Intl.DateTimeFormat("fr-TN", {
   month: "short",
   day: "numeric",
   timeZone: "UTC",
@@ -16,7 +16,7 @@ const dayLabel = new Intl.DateTimeFormat("en-US", {
  */
 export function RevenueChart({ data }: { data: DailyRevenue[] }) {
   const [active, setActive] = useState<number | null>(null);
-  const max = Math.max(1, ...data.map((d) => d.cents));
+  const max = Math.max(1, ...data.map((d) => d.millimes));
   // A rounded ceiling so the top gridline reads as a clean number.
   const step = 10 ** Math.max(2, Math.floor(Math.log10(max)));
   const ceiling = Math.ceil(max / step) * step;
@@ -48,11 +48,13 @@ export function RevenueChart({ data }: { data: DailyRevenue[] }) {
                 onMouseEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
-                aria-label={`${dayLabel.format(new Date(d.date))}: ${formatPrice(d.cents)} from ${d.orders} ${d.orders === 1 ? "order" : "orders"}`}
+                aria-label={`${dayLabel.format(new Date(d.date))}: ${formatPrice(d.millimes)} pour ${d.orders} ${d.orders === 1 ? "commande" : "commandes"}`}
               >
                 <span
                   className="block w-full rounded-t-[4px] bg-chart-1 transition-opacity group-hover:opacity-80"
-                  style={{ height: d.cents ? `max(3px, ${(d.cents / ceiling) * 100}%)` : "0px" }}
+                  style={{
+                    height: d.millimes ? `max(3px, ${(d.millimes / ceiling) * 100}%)` : "0px",
+                  }}
                 />
               </button>
             </li>
@@ -66,7 +68,8 @@ export function RevenueChart({ data }: { data: DailyRevenue[] }) {
           >
             <p className="font-medium">{dayLabel.format(new Date(point.date))}</p>
             <p className="text-muted-foreground tabular-nums">
-              {formatPrice(point.cents)} · {point.orders} {point.orders === 1 ? "order" : "orders"}
+              {formatPrice(point.millimes)} · {point.orders}{" "}
+              {point.orders === 1 ? "order" : "orders"}
             </p>
           </div>
         )}
@@ -76,13 +79,13 @@ export function RevenueChart({ data }: { data: DailyRevenue[] }) {
         <span>{dayLabel.format(new Date(data[data.length - 1].date))}</span>
       </div>
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-muted-foreground">View as table</summary>
+        <summary className="cursor-pointer text-muted-foreground">Voir en tableau</summary>
         <table className="mt-2 w-full text-left text-xs">
           <thead>
             <tr className="text-muted-foreground">
-              <th className="py-1 font-medium">Day</th>
-              <th className="py-1 text-right font-medium">Orders</th>
-              <th className="py-1 text-right font-medium">Revenue</th>
+              <th className="py-1 font-medium">Jour</th>
+              <th className="py-1 text-right font-medium">Commandes</th>
+              <th className="py-1 text-right font-medium">Encaissé</th>
             </tr>
           </thead>
           <tbody>
@@ -92,7 +95,7 @@ export function RevenueChart({ data }: { data: DailyRevenue[] }) {
                 <tr key={d.date} className="border-t border-border">
                   <td className="py-1">{dayLabel.format(new Date(d.date))}</td>
                   <td className="py-1 text-right tabular-nums">{d.orders}</td>
-                  <td className="py-1 text-right tabular-nums">{formatPrice(d.cents)}</td>
+                  <td className="py-1 text-right tabular-nums">{formatPrice(d.millimes)}</td>
                 </tr>
               ))}
           </tbody>

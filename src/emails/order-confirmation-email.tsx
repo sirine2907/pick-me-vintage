@@ -1,75 +1,91 @@
 import { Column, Row, Section, Text } from "@react-email/components";
+import { formatPrice } from "@/lib/money";
+import { type ShippingAddress, formatAddress } from "@/features/checkout/types";
 import { EmailButton, EmailLayout, emailColors, emailText } from "./layout";
 
 export type OrderEmailProps = {
   number: string;
-  items: { title: string; priceCents: number }[];
-  subtotalCents: number;
-  shippingCents: number;
-  totalCents: number;
-  address?: {
-    name: string;
-    line1: string;
-    line2?: string | null;
-    city: string;
-    postalCode: string;
-    country: string;
-  } | null;
+  customerName: string;
+  phone: string;
+  items: { title: string; priceMillimes: number }[];
+  subtotalMillimes: number;
+  shippingMillimes: number;
+  totalMillimes: number;
+  address: ShippingAddress;
+  note?: string | null;
   orderUrl: string;
+  /** "customer" thanks the shopper, "shop" alerts the owner about a new order. */
+  audience: "customer" | "shop";
 };
 
-const money = (cents: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
-
 export function OrderConfirmationEmail(props: OrderEmailProps) {
+  const forShop = props.audience === "shop";
   return (
-    <EmailLayout preview={`Order ${props.number} is confirmed. Your pieces are being wrapped.`}>
+    <EmailLayout
+      preview={
+        forShop
+          ? `Nouvelle commande ${props.number} : ${formatPrice(props.totalMillimes)}`
+          : `Commande ${props.number} reçue. Nous vous appelons pour confirmer.`
+      }
+    >
       <Text style={{ ...emailText, fontSize: "20px", fontFamily: "Georgia, serif" }}>
-        Thank you, it&apos;s all yours.
+        {forShop ? "Nouvelle commande !" : "Merci, votre commande est bien reçue."}
       </Text>
       <Text style={emailText}>
-        Order <strong>{props.number}</strong> is confirmed. We&apos;ll wrap your pieces in tissue
-        and send tracking within 2–3 days.
+        {forShop ? (
+          <>
+            Commande <strong>{props.number}</strong> de {props.customerName}, tél.{" "}
+            <strong>{props.phone}</strong>. Pensez à appeler pour confirmer.
+          </>
+        ) : (
+          <>
+            Commande <strong>{props.number}</strong>. Nous allons vous appeler au {props.phone} pour
+            confirmer, puis la confier au livreur. Vous payez en espèces à la livraison.
+          </>
+        )}
       </Text>
       <Section style={{ borderTop: `1px solid ${emailColors.sand}`, padding: "12px 0" }}>
         {props.items.map((item) => (
           <Row key={item.title} style={{ padding: "6px 0" }}>
             <Column style={{ ...emailText, margin: 0 }}>{item.title}</Column>
             <Column align="right" style={{ ...emailText, margin: 0 }}>
-              {money(item.priceCents)}
+              {formatPrice(item.priceMillimes)}
             </Column>
           </Row>
         ))}
       </Section>
       <Section style={{ borderTop: `1px solid ${emailColors.sand}`, padding: "12px 0" }}>
         <Row>
-          <Column style={{ ...emailText, margin: 0, color: emailColors.muted }}>Subtotal</Column>
+          <Column style={{ ...emailText, margin: 0, color: emailColors.muted }}>Sous-total</Column>
           <Column align="right" style={{ ...emailText, margin: 0 }}>
-            {money(props.subtotalCents)}
+            {formatPrice(props.subtotalMillimes)}
           </Column>
         </Row>
         <Row>
-          <Column style={{ ...emailText, margin: 0, color: emailColors.muted }}>Shipping</Column>
+          <Column style={{ ...emailText, margin: 0, color: emailColors.muted }}>Livraison</Column>
           <Column align="right" style={{ ...emailText, margin: 0 }}>
-            {props.shippingCents === 0 ? "Free" : money(props.shippingCents)}
+            {props.shippingMillimes === 0 ? "Offerte" : formatPrice(props.shippingMillimes)}
           </Column>
         </Row>
         <Row>
-          <Column style={{ ...emailText, margin: 0, fontWeight: 700 }}>Total</Column>
+          <Column style={{ ...emailText, margin: 0, fontWeight: 700 }}>
+            À payer à la livraison
+          </Column>
           <Column align="right" style={{ ...emailText, margin: 0, fontWeight: 700 }}>
-            {money(props.totalCents)}
+            {formatPrice(props.totalMillimes)}
           </Column>
         </Row>
       </Section>
-      {props.address && (
-        <Text style={{ ...emailText, color: emailColors.muted }}>
-          Shipping to {props.address.name}, {props.address.line1}
-          {props.address.line2 ? `, ${props.address.line2}` : ""}, {props.address.city}{" "}
-          {props.address.postalCode}, {props.address.country}
-        </Text>
+      <Text style={{ ...emailText, color: emailColors.muted }}>
+        Livraison à {props.address.name}, {formatAddress(props.address)}
+      </Text>
+      {props.note && (
+        <Text style={{ ...emailText, color: emailColors.muted }}>Note : {props.note}</Text>
       )}
       <Section style={{ margin: "8px 0 4px" }}>
-        <EmailButton href={props.orderUrl}>View your order</EmailButton>
+        <EmailButton href={props.orderUrl}>
+          {forShop ? "Ouvrir les commandes" : "Suivre ma commande"}
+        </EmailButton>
       </Section>
     </EmailLayout>
   );

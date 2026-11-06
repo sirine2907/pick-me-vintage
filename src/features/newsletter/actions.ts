@@ -18,7 +18,7 @@ export async function subscribeToNewsletter(input: unknown): Promise<ActionResul
   try {
     await enforceRateLimit("form");
   } catch (error) {
-    if (error instanceof RateLimitError) return fail("Too many attempts. Try again shortly.");
+    if (error instanceof RateLimitError) return fail("Trop d'essais. Réessayez dans un instant.");
     throw error;
   }
 
@@ -29,5 +29,5 @@ export async function subscribeToNewsletter(input: unknown): Promise<ActionResul
     create: parsed.data,
     update: {},
   });
-  return { ok: true, message: "You're on the list. See you at the next drop." };
+  return { ok: true, message: "C'est fait ! À très vite pour le prochain drop." };
 }

@@ -27,12 +27,12 @@ export async function sendDueDropReminders(now = new Date()): Promise<number> {
     if (count === 0) continue;
     await sendEmail({
       to: reminder.email,
-      subject: `${reminder.drop.title} opens in under an hour`,
+      subject: `${reminder.drop.title} ouvre dans moins d'une heure`,
       react: NoticeEmail({
-        preview: `${reminder.drop.title} opens soon`,
-        heading: `${reminder.drop.title} opens soon.`,
-        body: `${reminder.drop.description} Every piece is one of a kind, so set an alarm.`,
-        ctaLabel: "See the drop",
+        preview: `${reminder.drop.title} ouvre bientôt`,
+        heading: `${reminder.drop.title} ouvre bientôt.`,
+        body: `${reminder.drop.description} Chaque pièce est unique, mettez une alarme.`,
+        ctaLabel: "Voir le drop",
         ctaUrl: absoluteUrl("/drops"),
       }),
     });

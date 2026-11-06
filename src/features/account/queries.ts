@@ -5,7 +5,7 @@ import { mediaUrl } from "@/lib/storage";
 export async function getAccountOverview(userId: string) {
   const [orders, wishlistCount, sellRequestCount] = await Promise.all([
     db.order.findMany({
-      where: { userId, status: { in: ["PAID", "SHIPPED", "REFUNDED"] } },
+      where: { userId },
       orderBy: { createdAt: "desc" },
       include: { items: true },
       take: 20,
@@ -41,11 +41,4 @@ export async function getOrderForUser(userId: string, orderId: string) {
   };
 }
 
-export const ORDER_STATUS_LABELS = {
-  PENDING: "Awaiting payment",
-  PAID: "Paid · being wrapped",
-  SHIPPED: "On its way",
-  CANCELLED: "Cancelled",
-  EXPIRED: "Expired",
-  REFUNDED: "Refunded",
-} as const;
+export { ORDER_STATUS_LABELS } from "@/features/checkout/status";

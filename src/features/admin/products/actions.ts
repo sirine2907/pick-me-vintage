@@ -35,13 +35,13 @@ async function uniqueSlug(base: string, excludeId?: string) {
 }
 
 export async function saveProduct(formData: FormData): Promise<ActionResult<{ id: string }>> {
-  if (!(await getAdmin())) return fail("You need to be an admin to do that.");
+  if (!(await getAdmin())) return fail("Réservé aux admins.");
 
   let raw: unknown;
   try {
     raw = JSON.parse(String(formData.get("payload") ?? ""));
   } catch {
-    return fail("Malformed request.");
+    return fail("Requête invalide.");
   }
   const parsed = payloadSchema.safeParse(raw);
   if (!parsed.success) return invalid(parsed.error);
@@ -50,12 +50,12 @@ export async function saveProduct(formData: FormData): Promise<ActionResult<{ id
   const existing = id
     ? await db.product.findUnique({ where: { id }, include: { images: true } })
     : null;
-  if (id && !existing) return fail("That product no longer exists.");
+  if (id && !existing) return fail("Cette pièce n'existe plus.");
 
   const files = filesFrom(formData, "images");
-  if (keep.length + files.length === 0) return fail("Add at least one photo.");
+  if (keep.length + files.length === 0) return fail("Ajoutez au moins une photo.");
   if (keep.length + files.length > MAX_IMAGES)
-    return fail(`Up to ${MAX_IMAGES} photos per product.`);
+    return fail(`${MAX_IMAGES} photos maximum par pièce.`);
 
   let uploaded;
   try {
@@ -72,7 +72,7 @@ export async function saveProduct(formData: FormData): Promise<ActionResult<{ id
     slug,
     sizeNote: fields.sizeNote || null,
     conditionNotes: fields.conditionNotes || null,
-    priceCents: Math.round(price * 100),
+    priceMillimes: Math.round(price * 1000),
     dropId: dropId || null,
     publishedAt:
       values.status === "AVAILABLE" ? (existing?.publishedAt ?? new Date()) : existing?.publishedAt,
@@ -132,27 +132,27 @@ export async function saveProduct(formData: FormData): Promise<ActionResult<{ id
   revalidatePath("/admin/products");
   return {
     ok: true,
-    message: existing ? "Product updated." : "Product created.",
+    message: existing ? "Pièce mise à jour." : "Pièce créée.",
     data: { id: product.id },
   };
 }
 
 /** Deletes a never-sold product, or archives one that has order history. */
 export async function deleteProduct(productId: unknown): Promise<ActionResult> {
-  if (!(await getAdmin())) return fail("You need to be an admin to do that.");
+  if (!(await getAdmin())) return fail("Réservé aux admins.");
   const parsed = idSchema.safeParse(productId);
-  if (!parsed.success) return fail("Unknown product.");
+  if (!parsed.success) return fail("Pièce inconnue.");
 
   const product = await db.product.findUnique({
     where: { id: parsed.data },
     include: { images: true, _count: { select: { orderItems: true } } },
   });
-  if (!product) return fail("Unknown product.");
+  if (!product) return fail("Pièce inconnue.");
 
   if (product._count.orderItems > 0) {
     await db.product.update({ where: { id: product.id }, data: { status: "ARCHIVED" } });
     revalidatePath("/admin/products");
-    return { ok: true, message: "This piece has order history, so it was archived instead." };
+    return { ok: true, message: "Cette pièce a déjà été commandée : elle a été archivée." };
   }
   await db.product.delete({ where: { id: product.id } });
   await Promise.all(
@@ -163,5 +163,5 @@ export async function deleteProduct(productId: unknown): Promise<ActionResult> {
     ),
   );
   revalidatePath("/admin/products");
-  return { ok: true, message: "Product deleted." };
+  return { ok: true, message: "Pièce supprimée." };
 }

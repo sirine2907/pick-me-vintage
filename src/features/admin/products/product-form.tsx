@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  COLOR_LABELS,
   COLOR_NAMES,
   CONDITION_LABELS,
   CONDITIONS,
@@ -30,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { saveProduct } from "./actions";
 import {
   PRODUCT_STATUSES,
+  PRODUCT_STATUS_LABELS,
   type ProductFormInput,
   type ProductFormValues,
   productFormSchema,
@@ -42,11 +44,11 @@ const selectClass =
   "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm aria-invalid:border-destructive";
 
 const DEFAULT_MEASUREMENTS: Record<string, string[]> = {
-  denim: ["Waist", "Hips", "Rise", "Inseam", "Leg opening"],
-  skirts: ["Waist", "Hips", "Length"],
-  dresses: ["Pit to pit", "Waist", "Hips", "Length"],
-  bags: ["Width", "Height", "Depth", "Strap drop"],
-  shoes: ["Insole length", "Heel height"],
+  denim: ["Taille", "Hanches", "Montant", "Entrejambe", "Bas de jambe"],
+  skirts: ["Taille", "Hanches", "Longueur"],
+  dresses: ["Aisselle à aisselle", "Taille", "Hanches", "Longueur"],
+  bags: ["Largeur", "Hauteur", "Profondeur", "Hauteur d'anse"],
+  shoes: ["Longueur semelle", "Hauteur de talon"],
 };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -172,7 +174,7 @@ export function ProductForm({
 
   const onSubmit = handleSubmit((values) => {
     if (kept.length + added.length === 0) {
-      setImageError("Add at least one photo.");
+      setImageError("Ajoutez au moins une photo.");
       return;
     }
     startTransition(async () => {
@@ -200,14 +202,14 @@ export function ProductForm({
   return (
     <form noValidate onSubmit={onSubmit} className="grid gap-6 xl:grid-cols-[1fr_22rem]">
       <div className="space-y-6">
-        <Section title="Basics">
-          {text("title", "Title", { wide: true, placeholder: "Faded high-rise flare jeans" })}
-          {text("brand", "Brand", { placeholder: "Levi's" })}
+        <Section title="L'essentiel">
+          {text("title", "Titre", { wide: true, placeholder: "Jean flare taille haute délavé" })}
+          {text("brand", "Marque", { placeholder: "Levi's" })}
           {select(
             "categoryId",
-            "Category",
+            "Catégorie",
             categories.map((c) => ({ value: c.id, label: c.name })),
-            "Choose…",
+            "Choisir…",
           )}
           <div className="sm:col-span-2">
             <Label htmlFor="p-description" className="mb-1.5">
@@ -229,54 +231,56 @@ export function ProductForm({
           })}
         </Section>
 
-        <Section title="Details">
+        <Section title="Détails">
           {select(
             "size",
-            "Size",
+            "Taille",
             SIZES.map((s) => ({ value: s, label: /^\d+$/.test(s) ? `EU ${s}` : s })),
-            "Choose…",
+            "Choisir…",
           )}
-          {text("sizeNote", "Size note", { placeholder: "Vintage UK 12, fits a modern S/M" })}
+          {text("sizeNote", "Précision taille", {
+            placeholder: "Étiquette 40, taille comme un S/M",
+          })}
           {select(
             "era",
-            "Era",
+            "Époque",
             ERAS.map((e) => ({ value: e, label: ERA_LABELS[e] })),
-            "Choose…",
+            "Choisir…",
           )}
           {select(
             "color",
-            "Colour",
-            COLOR_NAMES.map((c) => ({ value: c, label: c })),
-            "Choose…",
+            "Couleur",
+            COLOR_NAMES.map((c) => ({ value: c, label: COLOR_LABELS[c] })),
+            "Choisir…",
           )}
-          {text("fabric", "Fabric", { wide: true, placeholder: "100% cotton denim" })}
+          {text("fabric", "Matière", { wide: true, placeholder: "Denim 100 % coton" })}
         </Section>
 
-        <Section title="Condition">
+        <Section title="État">
           {select(
             "condition",
-            "Condition grade",
+            "Note d'état",
             CONDITIONS.map((c) => ({ value: c, label: CONDITION_LABELS[c] })),
-            "Choose…",
+            "Choisir…",
           )}
           <div className="sm:col-span-2">
             <Label htmlFor="p-conditionNotes" className="mb-1.5">
-              Flaws and notes
+              Défauts et remarques
             </Label>
             <Textarea
               id="p-conditionNotes"
               rows={3}
-              placeholder="Be honest: small marks, repairs, fading…"
+              placeholder="Soyez honnête : petites taches, reprises, couleur passée…"
               {...register("conditionNotes")}
             />
           </div>
         </Section>
 
         <fieldset className="rounded-2xl bg-card p-5 ring-1 ring-border sm:p-6">
-          <legend className="sr-only">Measurements</legend>
+          <legend className="sr-only">Mesures</legend>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-sans text-base font-semibold" aria-hidden="true">
-              Measurements (cm, laid flat)
+              Mesures (cm, à plat)
             </h2>
             <div className="flex gap-2">
               <Button
@@ -286,16 +290,16 @@ export function ProductForm({
                 onClick={() => {
                   const category = categories.find((c) => c.id === getValues("categoryId"));
                   const labels = DEFAULT_MEASUREMENTS[category?.slug ?? ""] ?? [
-                    "Pit to pit",
-                    "Length",
-                    "Sleeve",
+                    "Aisselle à aisselle",
+                    "Longueur",
+                    "Manche",
                   ];
                   measurements.replace(
                     labels.map((label) => ({ label, cm: "" as unknown as number })),
                   );
                 }}
               >
-                Use template
+                Modèle de mesures
               </Button>
               <Button
                 type="button"
@@ -303,13 +307,13 @@ export function ProductForm({
                 size="sm"
                 onClick={() => measurements.append({ label: "", cm: "" as unknown as number })}
               >
-                <PlusIcon data-icon="inline-start" /> Add
+                <PlusIcon data-icon="inline-start" /> Ajouter
               </Button>
             </div>
           </div>
           {measurements.fields.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              No measurements yet. Shoppers rely on these!
+              Pas encore de mesures. Les clientes en ont besoin !
             </p>
           )}
           <ul className="space-y-2">
@@ -317,11 +321,11 @@ export function ProductForm({
               <li key={field.id} className="flex items-start gap-2">
                 <div className="flex-1">
                   <Label htmlFor={`m-label-${index}`} className="sr-only">
-                    Measurement {index + 1} name
+                    Mesure {index + 1}, nom
                   </Label>
                   <Input
                     id={`m-label-${index}`}
-                    placeholder="Pit to pit"
+                    placeholder="Aisselle à aisselle"
                     {...register(`measurements.${index}.label`)}
                   />
                   {errors.measurements?.[index]?.label && (
@@ -332,7 +336,7 @@ export function ProductForm({
                 </div>
                 <div className="w-28">
                   <Label htmlFor={`m-cm-${index}`} className="sr-only">
-                    Measurement {index + 1} in centimetres
+                    Mesure {index + 1}, en centimètres
                   </Label>
                   <Input
                     id={`m-cm-${index}`}
@@ -351,7 +355,7 @@ export function ProductForm({
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => measurements.remove(index)}
-                  aria-label={`Remove measurement ${index + 1}`}
+                  aria-label={`Retirer la mesure ${index + 1}`}
                 >
                   <XIcon />
                 </Button>
@@ -385,7 +389,7 @@ export function ProductForm({
                     type="button"
                     onClick={() => move(i, -1)}
                     className="grid size-7 place-items-center rounded-full bg-paper/90"
-                    aria-label={`Move photo ${i + 1} earlier`}
+                    aria-label={`Avancer la photo ${i + 1}`}
                   >
                     <ArrowLeftIcon className="size-3.5" />
                   </button>
@@ -393,7 +397,7 @@ export function ProductForm({
                     type="button"
                     onClick={() => move(i, 1)}
                     className="grid size-7 place-items-center rounded-full bg-paper/90"
-                    aria-label={`Move photo ${i + 1} later`}
+                    aria-label={`Reculer la photo ${i + 1}`}
                   >
                     <ArrowRightIcon className="size-3.5" />
                   </button>
@@ -402,7 +406,7 @@ export function ProductForm({
                   type="button"
                   onClick={() => setKept((k) => k.filter((x) => x.id !== image.id))}
                   className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-ink text-cream"
-                  aria-label={`Remove photo ${i + 1}`}
+                  aria-label={`Retirer la photo ${i + 1}`}
                 >
                   <Trash2Icon className="size-3.5" />
                 </button>
@@ -411,7 +415,7 @@ export function ProductForm({
             {added.map(({ url }, i) => (
               <li key={url} className="relative aspect-[4/5] overflow-hidden rounded-lg bg-sand">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
-                <img src={url} alt={`New photo ${i + 1}`} className="size-full object-cover" />
+                <img src={url} alt={`Nouvelle photo ${i + 1}`} className="size-full object-cover" />
                 <button
                   type="button"
                   onClick={() =>
@@ -421,7 +425,7 @@ export function ProductForm({
                     })
                   }
                   className="absolute top-1 right-1 grid size-7 place-items-center rounded-full bg-ink text-cream"
-                  aria-label={`Remove new photo ${i + 1}`}
+                  aria-label={`Retirer la nouvelle photo ${i + 1}`}
                 >
                   <XIcon className="size-3.5" />
                 </button>
@@ -431,7 +435,7 @@ export function ProductForm({
               <li>
                 <label className="grid aspect-[4/5] cursor-pointer place-items-center rounded-lg border-2 border-dashed border-border text-muted-foreground focus-within:outline-2 focus-within:outline-ring hover:border-ink/40">
                   <ImagePlusIcon className="size-6" aria-hidden="true" />
-                  <span className="sr-only">Add photos</span>
+                  <span className="sr-only">Ajouter des photos</span>
                   <input
                     type="file"
                     multiple
@@ -454,32 +458,33 @@ export function ProductForm({
           </ul>
           {imageError && <p className="mt-2 text-xs text-destructive">{imageError}</p>}
           <p className="mt-3 text-xs text-muted-foreground">
-            First photo is the cover. Front, back, label and any flaws work best.
+            La première photo sert de couverture. Devant, dos, étiquette et défauts, c&apos;est
+            l&apos;idéal.
           </p>
         </fieldset>
 
         <fieldset className="space-y-4 rounded-2xl bg-card p-5 ring-1 ring-border sm:p-6">
-          <legend className="sr-only">Pricing and visibility</legend>
+          <legend className="sr-only">Prix et visibilité</legend>
           <h2 className="font-sans text-base font-semibold" aria-hidden="true">
-            Pricing &amp; visibility
+            Prix &amp; visibilité
           </h2>
-          {text("price", "Price (USD)", { inputMode: "decimal", placeholder: "68" })}
+          {text("price", "Prix (DT)", { inputMode: "decimal", placeholder: "45" })}
           {select(
             "status",
-            "Status",
+            "Statut",
             PRODUCT_STATUSES.map((s) => ({
               value: s,
-              label: s.charAt(0) + s.slice(1).toLowerCase(),
+              label: PRODUCT_STATUS_LABELS[s],
             })),
           )}
           {select(
             "dropId",
             "Drop",
             drops.map((d) => ({ value: d.id, label: d.name })),
-            "Not part of a drop",
+            "Hors drop",
           )}
           <div>
-            <p className="mb-2 text-sm font-medium">Edits</p>
+            <p className="mb-2 text-sm font-medium">Sélections</p>
             <div className="space-y-2">
               {edits.map((edit) => (
                 <label key={edit.id} className="flex items-center gap-2 text-sm">
@@ -497,7 +502,7 @@ export function ProductForm({
         </fieldset>
 
         <Button type="submit" size="lg" className="w-full" disabled={pending}>
-          {pending ? "Saving…" : productId ? "Save changes" : "Create product"}
+          {pending ? "Enregistrement…" : productId ? "Enregistrer" : "Mettre en ligne"}
         </Button>
       </div>
     </form>

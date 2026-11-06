@@ -40,7 +40,7 @@ export function ProductGridSkeleton({
     <ul
       className={cn("grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:gap-x-6", className)}
       aria-busy="true"
-      aria-label="Loading pieces"
+      aria-label="Chargement des pièces"
     >
       {Array.from({ length: count }, (_, i) => (
         <li key={i}>

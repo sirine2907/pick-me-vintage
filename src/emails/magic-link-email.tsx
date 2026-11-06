@@ -3,16 +3,17 @@ import { EmailButton, EmailLayout, emailText } from "./layout";
 
 export function MagicLinkEmail({ url }: { url: string }) {
   return (
-    <EmailLayout preview="Your sign-in link for Second Bloom">
-      <Text style={emailText}>Hello again,</Text>
+    <EmailLayout preview="Votre lien de connexion Pick Me Vintage">
+      <Text style={emailText}>Bonjour,</Text>
       <Text style={emailText}>
-        Tap the button below to sign in. The link works once and expires in 24 hours.
+        Appuyez sur le bouton pour vous connecter. Le lien ne marche qu&apos;une fois et expire dans
+        24 heures.
       </Text>
       <Section style={{ margin: "8px 0 20px" }}>
-        <EmailButton href={url}>Sign in to Second Bloom</EmailButton>
+        <EmailButton href={url}>Me connecter</EmailButton>
       </Section>
       <Text style={{ ...emailText, fontSize: "13px" }}>
-        Didn&apos;t ask for this? You can safely ignore this email.
+        Vous n&apos;avez rien demandé ? Ignorez simplement cet email.
       </Text>
     </EmailLayout>
   );

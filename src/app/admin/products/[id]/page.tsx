@@ -11,7 +11,7 @@ import { ProductForm } from "@/features/admin/products/product-form";
 import { getProductForEdit, getProductFormOptions } from "@/features/admin/products/queries";
 import { requireAdmin } from "@/features/auth/session";
 
-export const metadata: Metadata = { title: "Edit product" };
+export const metadata: Metadata = { title: "Modifier la pièce" };
 
 export default function EditProductPage({ params }: PageProps<"/admin/products/[id]">) {
   return (
@@ -41,7 +41,7 @@ async function EditProduct({ id }: { id: string }) {
             <>
               <Button asChild variant="outline">
                 <Link href={`/products/${data.product.slug}`} target="_blank">
-                  View in shop <ExternalLinkIcon data-icon="inline-end" />
+                  Voir sur le site <ExternalLinkIcon data-icon="inline-end" />
                 </Link>
               </Button>
               <DeleteProductButton id={data.product.id} title={data.product.title} />

@@ -9,7 +9,7 @@ import { AdminNav, AdminNavFallback } from "@/features/admin/components/admin-na
 import { requireAdmin } from "@/features/auth/session";
 
 export const metadata: Metadata = {
-  title: { default: "Admin", template: "%s · Admin · Second Bloom" },
+  title: { default: "Admin", template: "%s · Admin · Pick Me Vintage" },
   robots: { index: false, follow: false },
 };
 
@@ -36,7 +36,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           </nav>
           <div className="mt-8 hidden items-center justify-between lg:flex">
             <Link href="/" className="link-hand inline-flex items-center gap-1 text-sm">
-              View shop <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
+              Voir le site <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
             </Link>
             <ThemeToggle />
           </div>

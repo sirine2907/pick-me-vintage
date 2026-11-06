@@ -1,14 +1,17 @@
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BloomMark } from "@/components/brand/logo";
+import { BrandMark } from "@/components/brand/logo";
 import { FadeIn } from "@/components/motion/fade-in";
 import { ProductGridSkeleton } from "@/features/catalog/components/product-grid";
+import { CameraIcon } from "lucide-react";
 import { FeaturedEdits, FeaturedEditsSkeleton } from "@/features/home/featured-edits";
 import { Hero, HeroSkeleton } from "@/features/home/hero";
 import { NewArrivals } from "@/features/home/new-arrivals";
 import { NewsletterForm } from "@/features/newsletter/newsletter-form";
 import { OrganizationJsonLd } from "@/features/seo/json-ld";
+import { emailEnabled } from "@/lib/email/enabled";
+import { instagramUrl, site } from "@/lib/site";
 
 function SectionHeading({
   eyebrow,
@@ -41,16 +44,16 @@ function SectionHeading({
 
 const promises = [
   {
-    title: "Measured, not guessed",
-    body: "Every piece is laid flat and measured, so you can compare it to something you already love.",
+    title: "Mesurée, pas devinée",
+    body: "Chaque pièce est mesurée à plat : comparez avec un vêtement que vous aimez déjà.",
   },
   {
-    title: "Honest about flaws",
-    body: "A tiny darn or a faded seam is part of the story. We photograph and describe every one.",
+    title: "Honnête sur les défauts",
+    body: "Une petite reprise ou une couture passée font partie de l'histoire. On les photographie et on les décrit.",
   },
   {
-    title: "Only ever one",
-    body: "No restocks, no duplicates. When you add a piece to your bag we hold it for you for 15 minutes.",
+    title: "Une seule, jamais deux",
+    body: "Pas de réassort. Quand vous ajoutez une pièce au panier, elle vous est réservée 15 minutes.",
   },
 ];
 
@@ -62,26 +65,16 @@ export default function HomePage() {
         <Hero />
       </Suspense>
 
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" aria-labelledby="edits-heading">
-        <FadeIn>
-          <div className="mb-8">
-            <p className="eyebrow">Featured edits</p>
-            <h2 id="edits-heading" className="mt-2 text-3xl sm:text-4xl">
-              Three moods, hand-pulled from the rail
-            </h2>
-          </div>
-        </FadeIn>
-        <Suspense fallback={<FeaturedEditsSkeleton />}>
-          <FeaturedEdits />
-        </Suspense>
-      </section>
+      <Suspense fallback={<FeaturedEditsSkeleton />}>
+        <FeaturedEdits />
+      </Suspense>
 
       <section className="mx-auto mt-24 max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
-          eyebrow="Just in"
-          title="New arrivals"
+          eyebrow="Tout juste arrivé"
+          title="Nouveautés"
           href="/shop"
-          linkLabel="Shop everything"
+          linkLabel="Tout voir"
         />
         <Suspense fallback={<ProductGridSkeleton count={8} className="lg:grid-cols-4" />}>
           <NewArrivals />
@@ -90,30 +83,31 @@ export default function HomePage() {
           href="/shop"
           className="link-hand mt-8 inline-flex items-center gap-1 text-sm sm:hidden"
         >
-          Shop everything <ArrowRightIcon className="size-4" aria-hidden="true" />
+          Tout voir <ArrowRightIcon className="size-4" aria-hidden="true" />
         </Link>
       </section>
 
       <section id="story" className="mt-24 scroll-mt-24 bg-sand/50 py-20">
         <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 md:grid-cols-[1fr_1.2fr] lg:px-8">
           <FadeIn>
-            <BloomMark className="size-10 text-terracotta-deep" />
-            <p className="eyebrow mt-6">Our story</p>
+            <BrandMark className="size-10 text-terracotta-deep" />
+            <p className="eyebrow mt-6">Notre histoire</p>
             <h2 className="mt-3 text-4xl leading-tight sm:text-5xl">
-              Clothes deserve a <em className="text-terracotta-deep">second bloom.</em>
+              Les beaux vêtements méritent{" "}
+              <em className="text-terracotta-deep">une deuxième vie.</em>
             </h2>
           </FadeIn>
           <FadeIn delay={0.1}>
             <div className="space-y-5 text-base leading-relaxed text-foreground/85 sm:text-lg">
               <p>
-                Second Bloom started on a Sunday morning at a flea market, with a camel coat that
-                was too good to leave behind and too big to fit. We passed it on to a friend, and
-                she still wears it every winter.
+                {site.name}, c&apos;est l&apos;amour de la fripe : des heures à fouiller les marchés
+                et les ballots pour dénicher la pièce qui a une vraie histoire, celle qu&apos;on ne
+                retrouvera nulle part ailleurs.
               </p>
               <p>
-                Now we spend our weekends digging through estate sales and market stalls so you
-                don&apos;t have to. Each piece is cleaned, mended where it needs it, measured flat
-                and photographed honestly, flaws and all.
+                On fait le tri pour vous. Chaque pièce est lavée, retouchée si besoin, mesurée à
+                plat et photographiée honnêtement, défauts compris. Vous commandez, on vous appelle
+                pour confirmer, et vous payez à la livraison.
               </p>
             </div>
             <ul className="mt-10 grid gap-6 sm:grid-cols-3">
@@ -128,22 +122,46 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto mt-24 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-ink px-6 py-14 text-center text-cream sm:px-12">
-          <p className="text-xs font-medium tracking-[0.18em] text-cream/80 uppercase">
-            First looks, first dibs
-          </p>
-          <h2 className="mx-auto mt-3 max-w-xl text-3xl sm:text-4xl">
-            Get the drop list a day early.
-          </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm text-cream/80">
-            One letter before every drop. Unsubscribe whenever, no hard feelings.
-          </p>
-          <div className="mx-auto mt-7 max-w-md text-left">
-            <NewsletterForm source="home" inverted />
-          </div>
-        </div>
-      </section>
+      <StayInTouch />
     </>
+  );
+}
+
+/** Newsletter once email works, otherwise a nudge towards Instagram. */
+function StayInTouch() {
+  const instagram = instagramUrl();
+  if (!emailEnabled() && !instagram) return null;
+  return (
+    <section className="mx-auto mt-24 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="relative overflow-hidden rounded-3xl bg-ink px-6 py-14 text-center text-cream sm:px-12">
+        <p className="text-xs font-medium tracking-[0.18em] text-cream/80 uppercase">
+          Les premières à voir, les premières servies
+        </p>
+        <h2 className="mx-auto mt-3 max-w-xl text-3xl sm:text-4xl">Ne ratez plus aucun drop.</h2>
+        {emailEnabled() ? (
+          <>
+            <p className="mx-auto mt-3 max-w-md text-sm text-cream/80">
+              Un petit mot avant chaque drop. Désinscription quand vous voulez.
+            </p>
+            <div className="mx-auto mt-7 max-w-md text-left">
+              <NewsletterForm source="home" inverted />
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="mx-auto mt-3 max-w-md text-sm text-cream/80">
+              Les nouveautés passent d&apos;abord en story. Abonnez-vous pour les voir en premier.
+            </p>
+            <a
+              href={instagram!}
+              rel="noopener"
+              className="mt-7 inline-flex items-center gap-2 rounded-full bg-cream px-6 py-3 text-sm font-medium text-ink"
+            >
+              <CameraIcon className="size-4" aria-hidden="true" />@{site.contact.instagram}
+            </a>
+          </>
+        )}
+      </div>
+    </section>
   );
 }

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { subscribeToNewsletter } from "./actions";
 
-const schema = z.object({ email: z.email("Please enter a valid email address.") });
+const schema = z.object({ email: z.email("Adresse email invalide.") });
 
 export function NewsletterForm({
   source,
@@ -35,7 +35,7 @@ export function NewsletterForm({
   const onSubmit = handleSubmit((values) =>
     startTransition(async () => {
       const result = await subscribeToNewsletter({ ...values, source });
-      if (result.ok) setMessage(result.message ?? "Subscribed.");
+      if (result.ok) setMessage(result.message ?? "Inscription faite.");
       else setError("email", { message: result.fieldErrors?.email?.[0] ?? result.error });
     }),
   );
@@ -56,14 +56,14 @@ export function NewsletterForm({
   return (
     <form onSubmit={onSubmit} noValidate className={className}>
       <label htmlFor={`${id}-email`} className="sr-only">
-        Email address
+        Adresse email
       </label>
       <div className="flex gap-2">
         <Input
           id={`${id}-email`}
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder="vous@exemple.com"
           className="h-11 rounded-full bg-background px-4"
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? errorId : undefined}
@@ -72,7 +72,7 @@ export function NewsletterForm({
         <Button
           type="submit"
           disabled={pending}
-          aria-label="Subscribe"
+          aria-label="S'inscrire"
           size="icon"
           variant={inverted ? "brand" : "default"}
         >

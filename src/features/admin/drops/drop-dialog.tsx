@@ -55,21 +55,21 @@ export function DropDialog({ drop }: { drop?: DropFormValues }) {
       <DialogTrigger asChild>
         {drop ? (
           <Button variant="outline" size="sm">
-            <PencilIcon data-icon="inline-start" /> Edit
+            <PencilIcon data-icon="inline-start" /> Modifier
           </Button>
         ) : (
           <Button>
-            <PlusIcon data-icon="inline-start" /> New drop
+            <PlusIcon data-icon="inline-start" /> Nouveau drop
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto bg-background sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-heading text-2xl">
-            {drop ? "Edit drop" : "New drop"}
+            {drop ? "Modifier le drop" : "Nouveau drop"}
           </DialogTitle>
           <DialogDescription>
-            Pieces assigned to a drop stay hidden until it opens.
+            Les pièces d&apos;un drop restent cachées jusqu&apos;à l&apos;ouverture.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -105,14 +105,14 @@ export function DropDialog({ drop }: { drop?: DropFormValues }) {
         >
           <div className="col-span-2">
             <Label htmlFor="d-title" className="mb-1.5">
-              Title
+              Titre
             </Label>
             <Input id="d-title" name="title" defaultValue={values.title} required />
             {err("title")}
           </div>
           <div className="col-span-2">
             <Label htmlFor="d-subtitle" className="mb-1.5">
-              Subtitle
+              Sous-titre
             </Label>
             <Input id="d-subtitle" name="subtitle" defaultValue={values.subtitle} required />
             {err("subtitle")}
@@ -132,7 +132,7 @@ export function DropDialog({ drop }: { drop?: DropFormValues }) {
           </div>
           <div>
             <Label htmlFor="d-starts" className="mb-1.5">
-              Opens
+              Ouverture
             </Label>
             <Input
               id="d-starts"
@@ -145,14 +145,14 @@ export function DropDialog({ drop }: { drop?: DropFormValues }) {
           </div>
           <div>
             <Label htmlFor="d-ends" className="mb-1.5">
-              Closes (optional)
+              Fermeture (facultatif)
             </Label>
             <Input id="d-ends" name="endsAt" type="datetime-local" defaultValue={values.endsAt} />
             {err("endsAt")}
           </div>
           <div>
             <Label htmlFor="d-tone" className="mb-1.5">
-              Colour
+              Couleur
             </Label>
             <select
               id="d-tone"
@@ -174,10 +174,10 @@ export function DropDialog({ drop }: { drop?: DropFormValues }) {
               defaultChecked={values.featured}
               className="size-4 accent-[var(--ink)]"
             />
-            Feature on home page
+            Mettre en avant sur l&apos;accueil
           </label>
           <Button type="submit" className="col-span-2" disabled={pending}>
-            {pending ? "Saving…" : "Save drop"}
+            {pending ? "Enregistrement…" : "Enregistrer"}
           </Button>
         </form>
       </DialogContent>
@@ -195,7 +195,7 @@ export function DeleteDropButton({ id }: { id: string }) {
       className="text-destructive"
       disabled={pending}
       onClick={() => {
-        if (!window.confirm("Delete this drop? Its pieces stay in the catalog.")) return;
+        if (!window.confirm("Supprimer ce drop ? Ses pièces restent dans la boutique.")) return;
         startTransition(async () => {
           const result = await deleteDrop(id);
           if (result.ok) toast.success(result.message);
@@ -204,7 +204,7 @@ export function DeleteDropButton({ id }: { id: string }) {
         });
       }}
     >
-      Delete
+      Supprimer
     </Button>
   );
 }

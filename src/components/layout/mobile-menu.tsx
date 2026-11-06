@@ -13,16 +13,17 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { site } from "@/lib/site";
 import { NavLinks } from "./nav-links";
 
-export function MobileMenu() {
+export function MobileMenu({ accounts }: { accounts: boolean }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
+        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Ouvrir le menu">
           <MenuIcon className="size-5" />
         </Button>
       </SheetTrigger>
@@ -33,20 +34,27 @@ export function MobileMenu() {
               <Logo />
             </div>
           </SheetTitle>
-          <SheetDescription>Curated vintage, one of a kind.</SheetDescription>
+          <SheetDescription>{site.tagline}</SheetDescription>
         </SheetHeader>
-        <nav aria-label="Mobile">
+        <nav aria-label="Menu mobile">
           <NavLinks onNavigate={close} className="flex flex-col gap-5 font-heading text-3xl" />
         </nav>
         <div className="mt-auto flex flex-col gap-3 pb-8 text-sm text-muted-foreground">
-          <Link href="/account" onClick={close} className="link-hand w-fit">
-            Your account
-          </Link>
-          <Link href="/account/wishlist" onClick={close} className="link-hand w-fit">
-            Wishlist
+          {accounts && (
+            <>
+              <Link href="/account" onClick={close} className="link-hand w-fit">
+                Mon compte
+              </Link>
+              <Link href="/account/wishlist" onClick={close} className="link-hand w-fit">
+                Favoris
+              </Link>
+            </>
+          )}
+          <Link href="/track" onClick={close} className="link-hand w-fit">
+            Suivre ma commande
           </Link>
           <Link href="/drops" onClick={close} className="link-hand w-fit">
-            Drops calendar
+            Calendrier des drops
           </Link>
         </div>
       </SheetContent>
